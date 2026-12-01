@@ -1,15 +1,9 @@
 # Animaê: gerador de vídeos animados, verticais 9:16 ou horizontais 16:9 (no navegador, sem API paga)
 
-> **Publicar na Vercel?** Veja [DEPLOY-VERCEL.md](DEPLOY-VERCEL.md). O projeto roda lá como CDN (páginas) + uma função (API), com o Supabase guardando o estado.
-
 Organizado em pastas (veja a estrutura abaixo). A única dependência é a opcional `msedge-tts` (voz com IA): rode `npm install` uma vez. Sem ela, tudo funciona, menos a voz com IA.
 
 ```
-server.js            servidor (ponto de entrada: node server.js; na Vercel, importado por api/index.js)
-api/index.js         função serverless da Vercel (chama o server.js)
-scripts/build.js     build estático para a Vercel (public/ -> dist/)
-vercel.json          rotas, cache e cabeçalhos da Vercel
-.env.example         variáveis de ambiente
+server.js            servidor (ponto de entrada: node server.js)
 package.json         dependências
 server/              código só do servidor: ai.js, providers.js, supabase.js, tts.js, credits.js, cupons.js, suporte.js
 admin/               painel administrativo (admin.html, servido no endereço secreto)
@@ -84,6 +78,19 @@ Tudo roda no navegador, sem custo de crédito:
 - **Preview de link (Discord, WhatsApp, Telegram, X):** as páginas `/`, `/gerar`, `/docs`, `/privacidade` e `/termos` têm as tags `og:title`, `og:description`, `og:image` (+ `og:url`, tamanho e `twitter:card`). A imagem é `public/og.jpg` (1200x630, ~88 KB). Essas tags precisam de endereço **absoluto**: o servidor troca `{{ORIGIN}}` pelo endereço do site. **Em produção defina `PUBLIC_URL`** (ex.: `https://animae.com.br`). Sem ela, usa o `Host` do pedido, só se ele tiver cara de domínio (qualquer outro valor vira `localhost`), e atrás de proxy (`TRUST_PROXY`) o protocolo que o proxy informa. Depois de trocar a imagem ou o texto, o Discord guarda o card em cache por um tempo; para forçar, mude a URL (`?v=2`) ou use o depurador de links de cada rede.
 - **Contato no rodapé:** defina `CONTACT_EMAIL` (vira `mailto:`) ou `CONTACT_URL` (um link). Sem nenhuma das duas, o link "Contato" abre o chat de suporte do próprio site. O e-mail ou link configurado também aparece na seção "Contato" das páginas de privacidade e termos.
 - **Privacidade (`/privacidade`) e Termos (`/termos`):** descrevem o que o software faz hoje (o que fica no navegador, o que vai para IA, voz e Supabase, o que o servidor guarda, retenção do suporte). Se você mudar o que o site coleta, atualize a página. São um texto-base, não aconselhamento jurídico: vale uma revisão antes de divulgar.
+
+## Mais variedade visual (build 19)
+
+O motor ganhou conteúdo novo (3 arquivos: `public/js/personagens.js`, `public/js/cenarios.js` e ajustes na função `figure()` do `index.html`). A IA conhece tudo pelo `schema.js` e foi instruída a variar os personagens.
+
+- **Corpos** (`build`): `slim`, `tall`, `short`, `round`, `strong`, `kid`. Antes todos os bonecos tinham o mesmo corpo; agora mudam o tronco, as pernas, os braços e o tamanho da cabeça.
+- **Espécies** (`species`): `cat`, `dog`, `bunny`, `bear`, `robot`, `alien` (cabeça, orelhas, focinho, cauda e antenas animadas).
+- **Tons de pele por nome** (`skin`: `pale`, `light`, `tan`, `olive`, `brown`, `dark`, `deep`, `green`, `blue`, `pink`, `grey`) ou `#hex`.
+- **8 cabelos** (afro, tranças, maria-chiquinha, raspado, franja, risca de lado, coque alto, calvo), **7 chapéus** (bucket, boina, palha, capacete, bandana, tiara, viseira), **9 roupas** (astronauta, ninja, pijama, capa de chuva, armadura, túnica, regata, scrubs, suéter), **óculos** `sun`/`square`/`cat`, barba, bigode, sardas, blush, cílios, brinco, máscara, cachecol e cores de calça, sapato e mangas.
+- **12 cenários**: `nightcity`, `cafe`, `classroom`, `kitchen`, `park`, `castle`, `graveyard`, `spaceship`, `carnival`, `lab`, `office`, `subway`. Funcionam nos dois formatos: no 16:9 o cenário é desenhado "mais afastado" (função `wide` em `cenarios.js`) em vez de cortar o topo.
+- **10 efeitos**: `aurora`, `smoke`, `rainbow`, `lensflare`, `ripples`, `blizzard`, `meteors`, `groundfog`, `windowrain`, `searchlight`.
+- Personagens e cenários antigos saem **idênticos** (conferido quadro a quadro). Para acrescentar algo: desenhe em `personagens.js`/`cenarios.js` e descreva no `schema.js`.
+- A IA agora recebe um pouco mais de texto (cerca de 10%); em provedores de 8.000 tokens/min a folga da resposta ficou em ~3.700 tokens (o limite de 20 s para esses provedores já existia).
 
 ## Créditos (cota por pessoa, renovação configurável)
 

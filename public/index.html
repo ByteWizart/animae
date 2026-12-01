@@ -230,7 +230,7 @@ scenes[]: t0,t1, bg:[topo,base], scenery:hills|city|space|night|none, ground:cor
     anim:pop|float|spin|shake|pulse|fall|none, to:{x,y}, dur, front:true
 </pre></div></details></div></div></details>
 </div></main>
-<footer>Animaê · build 18<span class="fl"><a href="/privacidade">Privacidade</a><a href="/termos">Termos</a><a href="{{CONTACT}}"{{CONTACT_ATTR}}>Contato</a></span></footer>
+<footer>Animaê · build 19<span class="fl"><a href="/privacidade">Privacidade</a><a href="/termos">Termos</a><a href="{{CONTACT}}"{{CONTACT_ATTR}}>Contato</a></span></footer>
 <script src="js/audio.js"></script>
 <script src="js/schema.js"></script>
 <script src="js/auth.js"></script>
@@ -421,7 +421,7 @@ function camAt(cm,tt,e){
 function figure(a,t){
   const at=a.at||0;if(t<at||(a.end!==undefined&&t>a.end))return;
   const pp=track(a,t),x=pp.x,y=pp.y,d=a.flip?-1:pp.dir,mv=pp.mv;
-  const h=(a.h||460)*(a.floor===false?1:dS(y)),u=h/10;
+  const B=bodyOf(a),h=(a.h||460)*B.sc*(a.floor===false?1:dS(y)),u=h/10;
   const ks=[{t:0,anim:a.anim||'idle',mood:a.mood,look:a.look},...arr(a.seq).filter(q=>q&&typeof q==='object')].sort((p,q)=>(+p.t||0)-(+q.t||0));
   let k=0,mood0=null,lkv=a.look||0;ks.forEach((q,n)=>{if(t>=q.t){k=n;if(q.mood)mood0=q.mood;if(q.look!==undefined)lkv=q.look}});
   const cu=ks[k],pv=ks[k-1],w=pv?eio((t-cu.t)/.3):1,fix=n=>LOCO.has(n)&&!mv?'idle':(n==='idle'&&mv&&!a.still?'walk':n);
@@ -432,23 +432,30 @@ function figure(a,t){
   const pop=back((t-at)/.45);
   c.save();c.fillStyle='rgba(0,0,0,.28)';c.beginPath();c.ellipse(x,y+4,u*2*pop,u*.45,0,0,7);c.fill();
   c.translate(x+sx,y-lift*u);c.scale(d*pop*fxs/sq,pop*sq);c.rotate(rot);
-  const hy=-3.1*u-bob,tx=Math.sin(lean)*1.5*u,hd=[tx+hun*u*3,hy-5*u+hun*u*2],ik=Math.max(2,u*.3);
+  const hy=-3.1*u*B.lf-bob,tx=Math.sin(lean)*1.5*u,hdy=5*u+(B.tl-1)*3.4*u,hd=[tx+hun*u*3,hy-hdy+hun*u*2],ik=Math.max(2,u*.3);
   const shC=a.color||OUT[a.outfit]||'#f2f2f2';
-  const arm=(sd,a2,eb=.35)=>{const sx0=tx*.8+sd*1.4*u,sy=hy-2.4*u,e=[sx0+sd*Math.sin(a2)*1.7*u,sy+Math.cos(a2)*1.7*u];return[[sx0,sy],e,[e[0]+sd*Math.sin(a2+eb)*1.7*u,e[1]+Math.cos(a2+eb)*1.7*u]]};
-  const leg=(hx,a2,kk=kb)=>{const k0=[hx+Math.sin(a2)*1.55*u,hy+Math.cos(a2)*1.55*u];return[[hx,hy],k0,[k0[0]+Math.sin(a2-kk)*1.55*u,k0[1]+Math.cos(a2-kk)*1.55*u]]};
-  const A1=arm(-1,AL,eL),A2=arm(1,AR,eR),L1=leg(-.7*u,L,kb+kL),L2=leg(.7*u,R,kb+kR);
+  const AL0=1.7*u*B.af,arm=(sd,a2,eb=.35)=>{const sx0=tx*.8+sd*1.4*u*B.bw,sy=hy-2.4*u-(B.tl-1)*1.7*u,e=[sx0+sd*Math.sin(a2)*AL0,sy+Math.cos(a2)*AL0];return[[sx0,sy],e,[e[0]+sd*Math.sin(a2+eb)*AL0,e[1]+Math.cos(a2+eb)*AL0]]};
+  const LL0=1.55*u*B.lf,leg=(hx,a2,kk=kb)=>{const k0=[hx+Math.sin(a2)*LL0,hy+Math.cos(a2)*LL0];return[[hx,hy],k0,[k0[0]+Math.sin(a2-kk)*LL0,k0[1]+Math.cos(a2-kk)*LL0]]};
+  const A1=arm(-1,AL,eL),A2=arm(1,AR,eR),L1=leg(-.7*u*B.bw,L,kb+kL),L2=leg(.7*u*B.bw,R,kb+kR);
   if(a.cape||a.outfit==='cape')capeDraw(a,tx,hy,u,t,mv);
+  {const S0=a.species&&SPECX[a.species];if(S0&&S0.tail)S0.tail(a,tx*.5,hy,u,t,mv,B)}
   c.strokeStyle=K;c.lineWidth=ik;c.lineCap=c.lineJoin='round';
   for(const sg of[A1,L1,L2]){c.beginPath();c.moveTo(...sg[0]);for(let i=1;i<sg.length;i++)c.lineTo(...sg[i]);c.stroke()}
-  c.fillStyle=K;for(const l of[L1[2],L2[2]]){c.beginPath();c.ellipse(l[0]+u*.35,l[1],u*.75,u*.4,0,0,7);c.fill()}
+  const limbCol=(sgs,col)=>{c.lineWidth=ik*.6;c.strokeStyle=col;for(const sg of sgs){c.beginPath();c.moveTo(...sg[0]);for(let i=1;i<sg.length;i++)c.lineTo(...sg[i]);c.stroke()}c.strokeStyle=K};
+  if(a.pants)limbCol([L1,L2],a.pants);if(a.sleeves)limbCol([A1],a.sleeves);
+  for(const l of[L1[2],L2[2]]){c.beginPath();c.ellipse(l[0]+u*.35,l[1],u*.75,u*.4,0,0,7);c.fillStyle=a.shoes||K;c.fill();if(a.shoes){c.lineWidth=u*.18;c.strokeStyle=K;c.stroke()}}
+  c.save();c.translate(tx*.5,hy-1.5*u);c.scale(B.bw,B.tl);c.translate(-tx*.5,-(hy-1.5*u));
   c.beginPath();c.ellipse(tx*.5,hy-1.5*u,1.55*u,1.7*u,0,0,7);c.fillStyle=shC;c.fill();c.lineWidth=u*.22;c.stroke();
   if(a.outfit==='suit'){c.fillStyle='#d23b3b';c.beginPath();c.moveTo(tx*.5-.3*u,hy-2.9*u);c.lineTo(tx*.5+.3*u,hy-2.9*u);c.lineTo(tx*.5+.2*u,hy-1.1*u);c.lineTo(tx*.5,hy-.8*u);c.lineTo(tx*.5-.2*u,hy-1.1*u);c.fill()}
   if(a.outfit==='hoodie'){c.beginPath();c.arc(tx*.5,hy-2.9*u,.9*u,0,Math.PI);c.fillStyle=shade(shC,-.25);c.fill();c.stroke()}
   if(OUTX[a.outfit])OUTX[a.outfit](a,tx*.5,hy,u,shC);
-  c.lineWidth=ik;c.strokeStyle=K;c.beginPath();c.moveTo(...A2[0]);for(let i=1;i<A2.length;i++)c.lineTo(...A2[i]);c.stroke();
+  c.restore();if(a.scarf&&window.scarfDraw)scarfDraw(a,tx*.5,hy,u,B);
+  c.lineWidth=ik;c.strokeStyle=K;c.beginPath();c.moveTo(...A2[0]);for(let i=1;i<A2.length;i++)c.lineTo(...A2[i]);c.stroke();if(a.sleeves)limbCol([A2],a.sleeves);
   c.fillStyle=K;for(const sg of[A1,A2]){const hnd=sg[2];c.beginPath();c.arc(hnd[0],hnd[1],.48*u,0,7);c.fill()}if(a.hold)holdItem(a.hold,A2[2],u,a.holdT);if(a.holdL)holdItem(a.holdL,A1[2],u,a.holdLT);
   if(tilt){c.save();c.translate(hd[0],hd[1]+2*u);c.rotate(tilt);c.translate(-hd[0],-(hd[1]+2*u))}
-  c.beginPath();c.ellipse(hd[0],hd[1],2.2*u,2.1*u,0,0,7);c.fillStyle=a.skin||'#f7e2d0';c.fill();c.lineWidth=u*.22;c.strokeStyle=K;c.stroke();
+  c.save();c.translate(hd[0],hd[1]);c.scale(B.hs,B.hs);c.translate(-hd[0],-hd[1]);
+  const SP=a.species&&SPECX[a.species],SK=skinOf(a);if(SP&&SP.back)SP.back(a,hd,u,t,SK);
+  if(!(SP&&SP.head&&SP.head(a,hd,u,t,SK))){c.beginPath();c.ellipse(hd[0],hd[1],2.2*u,2.1*u,0,0,7);c.fillStyle=SK;c.fill();c.lineWidth=u*.22;c.strokeStyle=K;c.stroke()}
   const hc=a.hairc||(a.hair==='grey'?'#b9b9c4':'#2a2230');
   if(a.hair&&a.hair!=='none'){c.fillStyle=hc;c.beginPath();c.ellipse(hd[0],hd[1]-1.25*u,2.2*u,1.2*u,0,Math.PI,2*Math.PI);c.fill();c.stroke();
     if(a.hair==='swept'){c.beginPath();c.moveTo(hd[0]-1.5*u,hd[1]-2*u);c.quadraticCurveTo(hd[0]+1*u,hd[1]-3.4*u,hd[0]+2.3*u,hd[1]-1.7*u);c.lineTo(hd[0]+1.2*u,hd[1]-1.8*u);c.fill();c.stroke()}
@@ -458,7 +465,7 @@ function figure(a,t){
   for(const sd of[-1,1]){const ex=hd[0]+sd*.85*u;c.fillStyle='#fff';c.beginPath();c.arc(ex,ey,.8*u,0,7);c.fill();c.lineWidth=u*.14;c.stroke();
     c.fillStyle=K;c.beginPath();c.arc(ex+lk*.3*u+Math.sin(t*(mood==='worry'?6:.7))*.1*u,ey+.05*u,(mood==='shock'||mood==='scared')?.14*u:.3*u,0,7);c.fill();
     const tl=mood==='angry'?.35*sd:(mood==='worry'||mood==='scared'||mood==='cry')?-.3*sd:0,by=ey-1.0*u-(mood==='shock'?.3*u:0);c.lineWidth=u*.2;c.beginPath();c.moveTo(ex-.7*u,by+tl*u*-sd*-1);c.lineTo(ex+.7*u,by-tl*u*-sd*-1);c.stroke()}
-  if(a.glasses){c.lineWidth=u*.14;for(const sd of[-1,1]){c.beginPath();c.arc(hd[0]+sd*.85*u,ey,.95*u,0,7);c.stroke()}c.beginPath();c.moveTo(hd[0]-.1*u,ey);c.lineTo(hd[0]+.1*u,ey);c.stroke()}
+  if(a.glasses){if(GLX[a.glasses])GLX[a.glasses](hd,u,ey);else{c.lineWidth=u*.14;for(const sd of[-1,1]){c.beginPath();c.arc(hd[0]+sd*.85*u,ey,.95*u,0,7);c.stroke()}c.beginPath();c.moveTo(hd[0]-.1*u,ey);c.lineTo(hd[0]+.1*u,ey);c.stroke()}}
   const mx=hd[0],my=hd[1]+1.05*u;c.lineWidth=u*.2;c.beginPath();
   if(a.talk&&t>=a.talk[0]&&t<=a.talk[1]){c.fillStyle='#3a1020';c.ellipse(mx,my,.55*u,.15*u+mouthOpen(t)*.45*u,0,0,7);c.fill();c.stroke()}
   else if(mood==='shock'){c.fillStyle='#3a1020';c.ellipse(mx,my+.1*u,.4*u,.6*u,0,0,7);c.fill()}
@@ -470,11 +477,13 @@ function figure(a,t){
   else{c.arc(mx,my-.35*u,.7*u,.15*Math.PI,.85*Math.PI);c.stroke()}
   if(cl>.5||tear||['love','dizzy','sleepy','cry'].includes(mood))faceX(a,mood,hd,u,ey,t,cl,tear);
   if(a.nerv||an==='nervous'){c.fillStyle='#5cc8ff';for(let i=0;i<3;i++){const q=(t*.9+i/3)%1,sd=i%2?1:-1,px=hd[0]+sd*(2.5+i*.1)*u,py=hd[1]-1.6*u+q*3.4*u;c.globalAlpha=1-q*.5;c.beginPath();c.moveTo(px,py-.5*u);c.quadraticCurveTo(px+.4*u,py+.1*u,px,py+.4*u);c.quadraticCurveTo(px-.4*u,py+.1*u,px,py-.5*u);c.fill()}c.globalAlpha=1}
+  if(SP&&SP.front)SP.front(a,hd,u,t,SK,mood);for(const f of ACCX)f(a,hd,u,t,ey,mood,SK);
   const hat=a.hat,hx=hd[0],ht=hd[1]-2*u;c.lineWidth=u*.2;c.strokeStyle=K;
   if(hat==='cap'){c.fillStyle='#e23b3b';c.beginPath();c.arc(hx,ht+.5*u,2*u,Math.PI,0);c.fill();c.stroke();c.fillRect(hx,ht+.4*u,2.6*u,.4*u)}
   if(hat==='top'){c.fillStyle='#222';c.fillRect(hx-1.3*u,ht-1.7*u,2.6*u,2.1*u);c.fillRect(hx-2.1*u,ht+.35*u,4.2*u,.4*u)}
   if(hat==='crown'){c.fillStyle='#ffd23b';c.beginPath();c.moveTo(hx-1.4*u,ht+.5*u);c.lineTo(hx-1.4*u,ht-1*u);c.lineTo(hx-.7*u,ht-.2*u);c.lineTo(hx,ht-1.3*u);c.lineTo(hx+.7*u,ht-.2*u);c.lineTo(hx+1.4*u,ht-1*u);c.lineTo(hx+1.4*u,ht+.5*u);c.closePath();c.fill();c.stroke()}
   if(HATX[hat])HATX[hat](hx,ht,u,hd,t,a);
+  c.restore();
   if(tilt)c.restore();
   c.restore();bubbles(a,x,y,u,t);if(zz)zzz(x+d*5*u,y-3*u,u,t);if(a.tag)nameTag(a,x,y,u);
 }
@@ -830,6 +839,13 @@ function faceX(a,mood,hd,u,ey,t,cl,tear){
   c.restore()}
 
 /* ---- chapéus (hx = centro da cabeça, ht = topo aproximado) ---- */
+/* ---- corpos, espécies e tons de pele (build 19). As formas de cada item ficam em js/personagens.js ---- */
+const BODY={normal:{sc:1,bw:1,tl:1,lf:1,af:1,hs:1},slim:{sc:1,bw:.8,tl:1.02,lf:1.06,af:1.04,hs:1},tall:{sc:1.1,bw:.9,tl:1.04,lf:1.2,af:1.1,hs:.94},short:{sc:.88,bw:1.05,tl:.98,lf:.78,af:.92,hs:1.04},
+ round:{sc:1,bw:1.4,tl:1.04,lf:.92,af:.96,hs:1.02},strong:{sc:1.04,bw:1.3,tl:1.06,lf:1,af:1.1,hs:.94},kid:{sc:.74,bw:.88,tl:.9,lf:.74,af:.8,hs:1.38}};
+const SPECX={},GLX={},ACCX=[]; // espécies {skin,hs,back,front,tail,head}, óculos por nome, acessórios desenhados depois do rosto
+const SKINN={pale:'#fbe9dc',light:'#f7e2d0',tan:'#e8c39e',olive:'#d1a77a',brown:'#c68b59',dark:'#8d5524',deep:'#5c3a21',green:'#9be08a',blue:'#8fc4ff',pink:'#ffb7d0',grey:'#b8c0cc'};
+const skinOf=a=>SKINN[a.skin]||a.skin||(a.species&&SPECX[a.species]&&SPECX[a.species].skin)||'#f7e2d0';
+const bodyOf=a=>{const b=BODY[a.build]||BODY.normal,sp=a.species&&SPECX[a.species];return sp&&sp.hs?{...b,hs:b.hs*sp.hs}:b};
 const HATX={
  beanie:(hx,ht,u,hd,t,a)=>{const col=a.hatc||'#3d7bff';c.fillStyle=col;c.beginPath();c.arc(hx,ht+.7*u,2.2*u,Math.PI,0);c.closePath();c.fill();c.stroke();rr(hx-2.25*u,ht+.55*u,4.5*u,.7*u,shade(col,-.25),u*.2);dot(hx,ht-1.5*u,.45*u,'#fff');c.lineWidth=u*.2;c.beginPath();c.arc(hx,ht-1.5*u,.45*u,0,7);c.stroke()},
  cowboy:(hx,ht,u,hd,t,a)=>{const col=a.hatc||'#a8703a';c.fillStyle=col;c.beginPath();c.ellipse(hx,ht+.8*u,3.5*u,.6*u,0,0,7);c.fill();c.stroke();c.beginPath();c.moveTo(hx-1.6*u,ht+.7*u);c.lineTo(hx-1.3*u,ht-1.1*u);c.quadraticCurveTo(hx,ht-.6*u,hx+1.3*u,ht-1.1*u);c.lineTo(hx+1.6*u,ht+.7*u);c.closePath();c.fill();c.stroke();c.fillStyle='#5a3a1a';c.fillRect(hx-1.58*u,ht+.2*u,3.16*u,.4*u)},
@@ -1498,6 +1514,8 @@ scriptInfo();hUI();
 </script>
 <script src="js/motor-extra.js"></script>
 <script src="js/motor-extra2.js"></script>
+<script src="js/personagens.js"></script>
+<script src="js/cenarios.js"></script>
 <script src="js/guia.js"></script>
 <script src="js/cupom.js"></script>
 <script src="js/suporte.js"></script>

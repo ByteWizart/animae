@@ -192,7 +192,11 @@ details.faq .a{padding:0 14px 12px;color:var(--muted)}
 <section class="doc" id="personagens" data-g="Referência do JSON"><h2>Personagens (<code>actors</code>)</h2>
 <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Campo</th><th>Descrição</th></tr></thead><tbody>
 <tr><td><code>x</code>, <code>y</code>, <code>h</code></td><td>Posição dos pés e altura. Em cenas <code>room</code>, <code>y</code> menor = mais longe e menor.</td></tr>
-<tr><td><code>outfit</code>, <code>hair</code>, <code>hat</code></td><td>Aparência (opções abaixo). Também: <code>glasses</code>, <code>skin</code>, <code>hairc</code>, <code>color</code>.</td></tr>
+<tr><td><code>outfit</code>, <code>hair</code>, <code>hat</code></td><td>Aparência (opções abaixo). Também: <code>glasses</code> (<code>true</code>, <code>sun</code>, <code>square</code> ou <code>cat</code>), <code>skin</code> (um nome como <code>dark</code>, <code>tan</code> ou <code>pale</code>, ou um <code>#hex</code>), <code>hairc</code>, <code>color</code>.</td></tr>
+<tr><td><code>build</code></td><td>Corpo: <code>slim</code>, <code>tall</code>, <code>short</code>, <code>round</code>, <code>strong</code> ou <code>kid</code> (padrão: <code>normal</code>). Muda a largura do tronco, o tamanho das pernas, dos braços e da cabeça.</td></tr>
+<tr><td><code>species</code></td><td>Bicho ou robô: <code>cat</code>, <code>dog</code>, <code>bunny</code>, <code>bear</code>, <code>robot</code> ou <code>alien</code>. Troca cabeça, orelhas, focinho e cauda; o resto do personagem continua igual.</td></tr>
+<tr><td><code>beard</code>, <code>mustache</code>, <code>freckles</code>, <code>blush</code>, <code>lashes</code>, <code>earring</code>, <code>mask</code>, <code>scarf</code></td><td>Rosto e pescoço. <code>beard</code>: <code>stubble</code>, <code>short</code>, <code>full</code> ou <code>goatee</code>. <code>mustache</code>: <code>true</code> ou <code>handlebar</code>. <code>earring</code>, <code>mask</code> e <code>scarf</code> aceitam <code>true</code> ou uma cor <code>#hex</code>.</td></tr>
+<tr><td><code>pants</code>, <code>shoes</code>, <code>sleeves</code></td><td>Cor da calça, do sapato e das mangas (<code>#hex</code>).</td></tr>
 <tr><td><code>anim</code>, <code>mood</code></td><td>Animação e humor iniciais.</td></tr>
 <tr><td><code>seq</code></td><td>Mudanças ao longo da cena: <code>[{t, anim, mood, look}]</code>. A troca leva 0,3 s. <code>look</code> vai de −1 (esquerda) a 1 (direita).</td></tr>
 <tr><td><code>to</code>, <code>dur</code>, <code>move</code></td><td>Deslocamento: ele anda sozinho. <code>to</code> aceita lista de trechos <code>[{x,y,dur,move}]</code>. Use <code>still:true</code> para não mexer as pernas (dentro de carro).</td></tr>
@@ -268,7 +272,7 @@ details.faq .a{padding:0 14px 12px;color:var(--muted)}
 </section>
 </main></div>
 
-<footer class="muted" style="max-width:1100px;margin:30px auto 0;padding-top:14px;border-top:1px solid var(--line);font-size:13px;padding-right:72px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline"><span>Animaê · build 18</span><span style="display:flex;flex-wrap:wrap;gap:0 18px"><a href="/gerar">voltar ao gerador</a><a href="/privacidade">Privacidade</a><a href="/termos">Termos</a><a href="{{CONTACT}}"{{CONTACT_ATTR}}>Contato</a></span></footer>
+<footer class="muted" style="max-width:1100px;margin:30px auto 0;padding-top:14px;border-top:1px solid var(--line);font-size:13px;padding-right:72px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline"><span>Animaê · build 19</span><span style="display:flex;flex-wrap:wrap;gap:0 18px"><a href="/gerar">voltar ao gerador</a><a href="/privacidade">Privacidade</a><a href="/termos">Termos</a><a href="{{CONTACT}}"{{CONTACT_ATTR}}>Contato</a></span></footer>
 </div>
 <script src="js/schema.js"></script>
 <script>

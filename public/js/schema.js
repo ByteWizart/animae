@@ -127,6 +127,18 @@
     L('farm', 'Fazenda', 'Colinas, celeiro, cerca e sol. Campo, animais. Aceita scroll.', { bg: ['#8ed0ff', '#eef8ff'], ground: '#6fbf5a' }),
     L('rooftop', 'Telhado à noite', 'Cidade iluminada ao fundo, lua e estrelas. Drama, romance. Aceita scroll.', { bg: ['#0b1030', '#4a3580'], ground: '#3a3f4f' }),
     L('studio', 'Estúdio', 'Fundo claro e limpo com luz suave. Apresentação, produto, explicação.', { bg: ['#f2f4fa', '#cdd5e4'], ground: '#e4e9f2' }),
+    L('nightcity', 'Cidade à noite', 'Prédios com janelas acesas, letreiros de neon, postes e lua. Cena urbana, suspense, madrugada. Aceita scroll.', { bg: ['#070a24', '#2d2f78'], ground: '#171a33' }),
+    L('cafe', 'Café', 'Cafeteria aconchegante: balcão, lousa de cardápio, luminárias, janela e piso de madeira. Conversa, encontro, trabalho.', { bg: ['#ead6b2', '#d9b98a'], ground: '#8a5a34' }),
+    L('classroom', 'Sala de aula', 'Lousa verde com contas e desenho, relógio, janela com sol e carteiras. Escola, ensino, curiosidade.', { bg: ['#eaf6ee', '#cfe6d8'], ground: '#dccdaa' }),
+    L('kitchen', 'Cozinha', 'Azulejos, armários, coifa, janela com cortina e piso xadrez. Receita, rotina de casa, comida.', { bg: ['#f3efe6', '#e2dccd'], ground: '#cfc7b6' }),
+    L('park', 'Parque', 'Dia de sol com nuvens, árvores, caminho, banco, poste e flores. Passeio, lazer, cena leve. Aceita scroll.', { bg: ['#7fc6ff', '#e6f6ff'], ground: '#6bbf59' }),
+    L('castle', 'Castelo', 'Salão de pedra com tochas que tremem, estandartes, janelas de lua e tapete vermelho. Fantasia, história, realeza.', { bg: ['#2b2f45', '#161827'], ground: '#4a4a5c' }),
+    L('graveyard', 'Cemitério', 'Noite roxa com lua cheia, morcegos, árvores secas, lápides, grade e névoa. Terror, mistério, Halloween. Aceita scroll.', { bg: ['#150d2e', '#4a2a6a'], ground: '#2a2a3c' }),
+    L('spaceship', 'Nave espacial', 'Interior metálico com escotilha para o espaço, planeta, painéis piscando e piso com grade de luz. Ficção científica.', { bg: ['#10172c', '#1d2a4a'], ground: '#232b40' }),
+    L('carnival', 'Parque de diversões', 'Entardecer com roda-gigante girando, barracas listradas, luzinhas e balões. Festa, diversão, nostalgia.', { bg: ['#4a1f6a', '#ff9a6a'], ground: '#6b4a3a' }),
+    L('lab', 'Laboratório', 'Bancada com tubos de ensaio borbulhando, tabela periódica, microscópio e monitor. Ciência, experimento, tecnologia.', { bg: ['#eef6fb', '#d6e6f0'], ground: '#cdd7df' }),
+    L('office', 'Escritório', 'Janelas com a cidade, mesas com monitores, quadro com gráfico e planta. Negócios, trabalho, carreira. Aceita scroll.', { bg: ['#eceff4', '#d3d9e3'], ground: '#9aa3b2' }),
+    L('subway', 'Metrô', 'Estação de azulejos com cartazes, faixa amarela e um trem que passa de tempos em tempos. Cotidiano, cidade, pressa.', { bg: ['#d9dde3', '#b9c0ca'], ground: '#8d939d' }),
   ];
 
   const FX = [
@@ -157,6 +169,16 @@
     L('alert', 'Alerta vermelho', 'Bordas vermelhas pulsando. Perigo, urgência.'),
     L('bokeh', 'Luzes desfocadas', 'Círculos de luz suaves. Festa, sonho, noite.'),
     L('notes', 'Notas musicais', 'Notas subindo. Música, cantoria.'),
+    L('aurora', 'Aurora boreal', 'Cortinas verdes e roxas ondulando no céu. Combine com cenários noturnos (nightcity, snowfield).'),
+    L('smoke', 'Fumaça', 'Fumaça subindo em baforadas macias. Incêndio, fábrica, mistério.'),
+    L('rainbow', 'Arco-íris', 'Arco-íris suave no fundo. Depois da chuva, alegria. Combine com park.'),
+    L('lensflare', 'Reflexo de lente', 'Sol forte no canto com círculos de luz de câmera. Dia de verão, cena épica.'),
+    L('ripples', 'Ondulações', 'Anéis se abrindo no chão molhado. Poça, lago, chuva leve.'),
+    L('blizzard', 'Nevasca', 'Neve forte levada pelo vento, com riscos e névoa branca. Frio extremo (combine com snowfield).'),
+    L('meteors', 'Meteoros', 'Estrelas cadentes cruzando o céu. Noite, desejo, ficção.'),
+    L('groundfog', 'Névoa baixa', 'Neblina rolando rente ao chão. Terror, floresta, madrugada (combine com graveyard, forest).'),
+    L('windowrain', 'Chuva na janela', 'Gotas escorrendo pelo vidro, como se a câmera estivesse atrás da janela. Melancolia, cafés, tardes de chuva.'),
+    L('searchlight', 'Holofotes', 'Fachos de luz varrendo o céu. Estreia, festa, perseguição (combine com nightcity, stage).'),
   ];
 
   const TRANSITIONS = [
@@ -401,9 +423,15 @@
     L('music', 'Trilha', 'No topo do JSON: "style":{"music":"happy"} ou {"type":"tense","vol":0.8,"bpm":100}. Veja as trilhas disponíveis.'),
   ];
   const PROP_ANIMS = ['pop', 'float', 'spin', 'shake', 'pulse', 'fall', 'none', 'bounce', 'swing', 'wobble', 'grow', 'shrink', 'drift', 'blink', 'jelly', 'orbit', 'slidein', 'riseup', 'flipx', 'beat', 'zoomin'];
-  const OUTFITS = ['suit', 'hoodie', 'leather', 'shirt', 'blazer', 'dress', 'lab', 'stripe', 'hawaii', 'vest', 'overalls', 'cape', 'jersey', 'police', 'chef', 'tux', 'jacket'];
-  const HAIRS = ['short', 'swept', 'bob', 'grey', 'none', 'long', 'curly', 'ponytail', 'bun', 'spiky', 'mohawk'];
-  const HATS = ['cap', 'top', 'crown', 'beanie', 'cowboy', 'hardhat', 'wizard', 'chef', 'party', 'grad', 'headphones', 'pirate', 'santa', 'halo', 'horns'];
+  const OUTFITS = ['suit', 'hoodie', 'leather', 'shirt', 'blazer', 'dress', 'lab', 'stripe', 'hawaii', 'vest', 'overalls', 'cape', 'jersey', 'police', 'chef', 'tux', 'jacket', 'astronaut', 'ninja', 'pajama', 'raincoat', 'armor', 'robe', 'tank', 'scrubs', 'sweater'];
+  const HAIRS = ['short', 'swept', 'bob', 'grey', 'none', 'long', 'curly', 'ponytail', 'bun', 'spiky', 'mohawk', 'afro', 'braids', 'pigtails', 'buzz', 'bangs', 'sidepart', 'topknot', 'balding'];
+  const HATS = ['cap', 'top', 'crown', 'beanie', 'cowboy', 'hardhat', 'wizard', 'chef', 'party', 'grad', 'headphones', 'pirate', 'santa', 'halo', 'horns', 'bucket', 'beret', 'straw', 'helmet', 'bandana', 'tiara', 'visor'];
+  const BUILDS = ['normal', 'slim', 'tall', 'short', 'round', 'strong', 'kid'];
+  const SPECIES = ['cat', 'dog', 'bunny', 'bear', 'robot', 'alien'];
+  const SKINS = ['pale', 'light', 'tan', 'olive', 'brown', 'dark', 'deep', 'green', 'blue', 'pink', 'grey'];
+  const GLASSES = ['round', 'sun', 'square', 'cat'];
+  const BEARDS = ['stubble', 'short', 'full', 'goatee'];
+  const MUSTACHES = ['classic', 'handlebar'];
   const HOLDS = ['phone', 'book', 'cup', 'box', 'key', 'sign', 'umbrella', 'flag', 'mic', 'flower', 'balloon', 'bag', 'wand', 'torch', 'camera', 'trophy', 'magnifier', 'sword', 'tablet', 'wrench', 'megaphone'];
   const MARKS = ['!', '?', 'idea', 'heart', 'zzz'];
   const SFX = [
@@ -446,7 +474,7 @@
   const SET = {
     look: new Set(ids(LOOKS)), anim: new Set(ids(ANIMS)), mood: new Set([...ids(MOODS), ...MOOD_ALIASES]),
     scenery: new Set(ids(SCENERY)), fx: new Set(ids(FX)), tr: new Set(ids(TRANSITIONS)), prop: new Set(ids(PROPS)),
-    propAnim: new Set(PROP_ANIMS), outfit: new Set(OUTFITS), hair: new Set(HAIRS), hat: new Set(HATS), hold: new Set(HOLDS),
+    propAnim: new Set(PROP_ANIMS), outfit: new Set(OUTFITS), hair: new Set(HAIRS), hat: new Set(HATS), build: new Set(BUILDS), species: new Set(SPECIES), glasses: new Set(GLASSES), beard: new Set(BEARDS), mustache: new Set(MUSTACHES), hold: new Set(HOLDS),
     mark: new Set(MARKS), sfx: new Set(ids(SFX)), music: new Set(ids(MUSIC)),
   };
 
@@ -489,6 +517,8 @@
         oneOf(`${q}.outfit`, a.outfit, SET.outfit, 'Roupa');
         oneOf(`${q}.hair`, a.hair, SET.hair, 'Cabelo');
         oneOf(`${q}.hat`, a.hat, SET.hat, 'Chapéu');
+        oneOf(`${q}.build`, a.build, SET.build, 'Corpo'); oneOf(`${q}.species`, a.species, SET.species, 'Espécie'); oneOf(`${q}.beard`, a.beard, SET.beard, 'Barba');
+        if (a.mustache !== undefined && a.mustache !== true) oneOf(`${q}.mustache`, a.mustache, SET.mustache, 'Bigode'); if (typeof a.glasses === 'string') oneOf(`${q}.glasses`, a.glasses, SET.glasses, 'Óculos');
         oneOf(`${q}.hold`, a.hold, SET.hold, 'Item');
         (a.seq || []).forEach((k, n) => { if (!num(k.t)) E(`${q}.seq[${n}]`, 'Cada passo de "seq" precisa de "t".'); oneOf(`${q}.seq[${n}].anim`, k.anim, SET.anim, 'Animação'); oneOf(`${q}.seq[${n}].mood`, k.mood, SET.mood, 'Humor'); });
         (a.bubbles || []).forEach((b, n) => { if (b.mark !== undefined) oneOf(`${q}.bubbles[${n}].mark`, b.mark, SET.mark, 'Marca'); if (b.say && String(b.say).split(/\s+/).length > 5) W(`${q}.bubbles[${n}]`, 'Balão com mais de 5 palavras fica apertado.'); });
@@ -522,6 +552,6 @@
     };
   }
 
-  const SCHEMA = { LOOKS, ANIMS, MOODS, MOOD_ALIASES, SCENERY, FX, TRANSITIONS, PROPS, PROP_ANIMS, OUTFITS, HAIRS, HATS, HOLDS, MARKS, SFX, MUSIC, SCENE_FEATURES, SET, validateStory, summarize };
+  const SCHEMA = { LOOKS, ANIMS, MOODS, MOOD_ALIASES, SCENERY, FX, TRANSITIONS, PROPS, PROP_ANIMS, OUTFITS, HAIRS, HATS, BUILDS, SPECIES, SKINS, GLASSES, BEARDS, MUSTACHES, HOLDS, MARKS, SFX, MUSIC, SCENE_FEATURES, SET, validateStory, summarize };
   if (typeof module !== 'undefined' && module.exports) module.exports = SCHEMA; else root.SCHEMA = SCHEMA;
 })(typeof window !== 'undefined' ? window : globalThis);
