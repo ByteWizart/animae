@@ -14,7 +14,8 @@ const dir = __dirname;
 const PORT = +process.env.PORT || 3000;
 // Os dados (chaves de IA, hash da senha, histórico) ficam numa pasta escondida, fora da lista de arquivos públicos.
 // Para mudar o lugar (ex.: um disco persistente na hospedagem), defina DATA_DIR.
-const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(dir, '.dados');
+const ON_VERCEL = !!process.env.VERCEL; // na Vercel não há servidor fixo nem disco gravável (só /tmp, que some): o servidor vira uma função
+const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : ON_VERCEL ? path.join(require('os').tmpdir(), 'animae-dados') : path.join(dir, '.dados');
 const DATA_FILE = path.join(DATA_DIR, 'dados.json');
 try {
   fs.mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 });
@@ -1078,7 +1079,7 @@ const fillPage = (html, req) => html
   .replace(/\{\{CONTACT\}\}/g, CONTACT_URL ? escH(CONTACT_URL) : CONTACT_EMAIL ? 'mailto:' + escH(CONTACT_EMAIL) : '/privacidade#contato')
   .replace(/\{\{CONTACT_ATTR\}\}/g, CONTACT_URL || CONTACT_EMAIL ? '' : ' data-chat')
   .replace(/\{\{CONTACT_EXTRA\}\}/g, CONTACT_URL ? ' ou em <a href="' + escH(CONTACT_URL) + '">' + escH(CONTACT_URL.replace(/^https?:\/\//, '')) + '</a>' : CONTACT_EMAIL ? ' ou pelo e-mail <a href="mailto:' + escH(CONTACT_EMAIL) + '">' + escH(CONTACT_EMAIL) + '</a>' : '');
-const server = http.createServer((req, res) => {
+const handle = (req, res) => {
   secHeaders(req, res);
   let p;
   try { p = decodeURIComponent(req.url.split('?')[0]); } catch { res.writeHead(400); return res.end(); }
@@ -1107,11 +1108,13 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, h);
     res.end(req.method === 'HEAD' ? undefined : d);
   });
-});
+};
+const server = http.createServer(handle);
 server.headersTimeout = 20e3; server.requestTimeout = 60e3; server.keepAliveTimeout = 5e3; server.maxHeadersCount = 60; // contra conexões lentas (slowloris)
 process.on('unhandledRejection', e => console.error('Erro não tratado:', e));
 // Com Supabase, lê as configurações e os saldos de créditos ANTES de abrir a porta (senão os primeiros visitantes veriam a cota cheia).
-(async () => { if (cfgDbReady()) { await cfgDbLoad(true); await balLoad(); } })().catch(() => {}).then(() => server.listen(PORT, async () => {
+const ready = (async () => { if (cfgDbReady()) { await cfgDbLoad(true); await balLoad(); } })().catch(() => {});
+const onStart = async () => {
   console.log('Animaê · build ' + BUILD);
   console.log('  Créditos: ' + (!cfgDbReady() ? 'saldos só neste servidor (dados.json)' : bal.ok ? 'saldos guardados no Supabase (tabela credit_balances)' : 'Supabase com erro nos saldos: ' + bal.error));
   if (cfgDbReady()) { console.log('  Configurações do painel: ' + (cfgDb.ok ? 'sincronizadas com o Supabase (tabela admin_config)' : 'Supabase com erro: ' + cfgDb.error)); }
@@ -1134,7 +1137,11 @@ process.on('unhandledRejection', e => console.error('Erro não tratado:', e));
   if (!DATA_KEY) console.log('  DICA: defina DATA_KEY no ambiente para gravar as chaves de API cifradas no dados.json.');
   if (!totpOn()) console.log('  DICA: ative a verificação em duas etapas em Admin > Segurança.');
   if (!sbCfg().enabled) console.log('  AVISO: sem login, qualquer visitante usa a IA e a voz (limite global: ' + GLOBAL_MAX.ai + ' IA e ' + GLOBAL_MAX.tts + ' vozes por hora, ajustável por AI_ANON_PER_HOUR e TTS_ANON_PER_HOUR). Para abrir ao público, configure o login com Supabase.');
-}));
+};
+if (ON_VERCEL) {
+  ensureAdminDefaults();
+  module.exports = async (req, res) => { await ready; return handle(req, res); }; // api/index.js repassa tudo para cá
+} else ready.then(() => server.listen(PORT, onStart));
 
 /* ---------- limpeza periódica da memória ---------- */
 setInterval(() => {
