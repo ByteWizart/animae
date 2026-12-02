@@ -156,10 +156,24 @@ function ensureAdminDefaults() {
 const adminPath = () => (process.env.ADMIN_PATH && validPath(process.env.ADMIN_PATH) ? process.env.ADMIN_PATH : db.adminPath) || '';
 const sessions = new Map(); // token -> expira
 const SESSION_MS = 8 * 3600e3;
-const newSession = () => { const t = crypto.randomBytes(24).toString('hex'); sessions.set(t, Date.now() + SESSION_MS); return t; };
+// Na Vercel cada requisição pode cair numa instância diferente (memória não é compartilhada), então a sessão vira um token assinado (HMAC),
+// que qualquer instância consegue conferir. Segredo: SESSION_SECRET, ou ADMIN_PASSWORD, ou DATA_KEY.
+const SESS_SECRET = () => process.env.SESSION_SECRET || process.env.ADMIN_PASSWORD || process.env.DATA_KEY || '';
+const sessSign = body => crypto.createHmac('sha256', 'animae-sid-v1|' + SESS_SECRET()).update(body).digest('hex');
+const newSession = () => {
+  if (ON_VERCEL && SESS_SECRET()) { const body = (Date.now() + SESSION_MS) + '.' + crypto.randomBytes(12).toString('hex'); return body + '.' + sessSign(body); }
+  const t = crypto.randomBytes(24).toString('hex'); sessions.set(t, Date.now() + SESSION_MS); return t;
+};
 const cookieOf = req => Object.fromEntries((req.headers.cookie || '').split(';').map(s => s.trim().split('=')).filter(a => a[0]).map(a => [a[0], a.slice(1).join('=')]));
 function isAdmin(req) {
-  const t = cookieOf(req).sid, exp = t && sessions.get(t);
+  const t = cookieOf(req).sid;
+  if (!t) return false;
+  if (ON_VERCEL && SESS_SECRET()) {
+    const [exp, rnd, sig] = String(t).split('.');
+    if (!exp || !rnd || !sig || !(+exp > Date.now())) return false;
+    return safeEq(sig, sessSign(exp + '.' + rnd));
+  }
+  const exp = sessions.get(t);
   if (!exp) return false;
   if (exp < Date.now()) { sessions.delete(t); return false; }
   return true;

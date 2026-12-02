@@ -337,3 +337,16 @@ O "Ajustar ao áudio" foi refeito para casar o vídeo com a fala real, não só 
 - `DATA_KEY`: grava as chaves de API cifradas no `dados.json`.
 - **2FA** do painel: Admin > Segurança. Se perder o app, apague `auth.totp` do `dados.json` (ou o arquivo inteiro, como na senha esquecida) e reinicie.
 - Veja `SEGURANCA.md` para a lista de correções.
+
+## Hospedar na Vercel
+
+O projeto roda como função (`api/index.js` + `vercel.json`). Na Vercel o disco não persiste, então defina nas variáveis de ambiente:
+
+| Variável | Para quê |
+|---|---|
+| `ADMIN_PATH` | Endereço secreto do painel (ex.: `painel-meu-segredo`; 4 a 40 letras, números, `-` ou `_`; não pode ser `api`, `admin`, `docs`, `index`). O painel abre em `https://seusite.vercel.app/<ADMIN_PATH>` |
+| `ADMIN_PASSWORD` | Senha do painel (também assina a sessão do login) |
+| `TRUST_PROXY` | `1` |
+| `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_KEY` | Guardam configurações e créditos (sem isso, tudo se perde a cada reinício) |
+
+Depois de salvar as variáveis, faça um novo deploy (Redeploy).
