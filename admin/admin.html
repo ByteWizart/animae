@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#7c5cff">
-<script src="js/theme.js"></script>
+<script src="/js/theme.js"></script>
 <link rel="stylesheet" href="css/ui.css">
 <style>
 .login{max-width:380px;margin:8vh auto 0}
@@ -109,6 +109,14 @@ textarea.json{height:180px;font:12px ui-monospace,Menlo,Consolas,monospace}
 <body class="page"><div class="shell">
 <nav class="topnav"><a class="brand" href="/"><i></i>Animaê</a><a class="nl" href="/">Início</a><a class="nl" href="/gerar">Gerador</a><a class="nl" href="/docs">Docs</a></nav>
 
+<div id="diag" style="display:none;max-width:560px;margin:24px auto;padding:16px;border:1px solid #e11d48;border-radius:12px;font:14px/1.5 system-ui;white-space:pre-wrap"></div>
+<script>
+(function(){var errs=[];window.addEventListener('error',function(e){errs.push((e.message||'erro')+(e.filename?' @ '+e.filename+':'+e.lineno:''))});
+setTimeout(async function(){var l=document.getElementById('login'),a=document.getElementById('app');
+if(l&&a&&l.classList.contains('hidden')&&a.classList.contains('hidden')){var out=['O painel não conseguiu iniciar. Mande esta mensagem para quem mantém o site:','Erros JS: '+(errs.join(' | ')||'nenhum')];
+for(var u of ['/js/theme.js','/js/schema.js','/api/session']){try{var r=await fetch(u);out.push(u+' -> '+r.status+' '+(r.headers.get('content-type')||''))}catch(x){out.push(u+' -> falhou: '+x.message)}}
+var d=document.getElementById('diag');d.textContent=out.join('\n');d.style.display='block'}},2500)})();
+</script>
 <!-- LOGIN -->
 <div id="login" class="login hidden">
   <div class="card">
@@ -430,7 +438,7 @@ textarea.json{height:180px;font:12px ui-monospace,Menlo,Consolas,monospace}
 <div id="toasts" aria-live="polite"></div>
 </div>
 
-<script src="js/schema.js"></script>
+<script src="/js/schema.js"></script>
 <script>
 const $=i=>document.getElementById(i),S=SCHEMA;
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
