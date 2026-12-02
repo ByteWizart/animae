@@ -1,7 +1,7 @@
 // Servidor mínimo, sem dependências. Uso: node server.js  ->  http://localhost:3000
 // Serve os arquivos estáticos e uma pequena API para o painel Admin (dados em dados.json).
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
-const SCHEMA = require('./public/js/schema.js');
+const SCHEMA = require('./server/schema-loader.js');
 const AI = require('./server/ai.js');
 const PROV = require('./server/providers.js');
 const SB = require('./server/supabase.js');
