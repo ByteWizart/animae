@@ -280,7 +280,7 @@ function sbCfg() {
   const anonKey = (e.SUPABASE_ANON_KEY || e.SUPABASE_KEY || c.anonKey || '').trim();
   const serviceKey = (e.SUPABASE_SERVICE_KEY || e.SUPABASE_SERVICE_ROLE_KEY || c.serviceKey || '').trim();
   const required = e.REQUIRE_LOGIN !== undefined ? !/^(0|false|no|nao|não)$/i.test(e.REQUIRE_LOGIN) : c.required !== false;
-  return { url, anonKey, serviceKey, required, google: !!c.google, enabled: !!(PROV_URL_OK(url) && anonKey) };
+  return { url, anonKey, serviceKey, required, google: e.GOOGLE_LOGIN !== undefined ? /^(1|true|yes|sim|on)$/i.test(e.GOOGLE_LOGIN) : !!c.google, enabled: !!(PROV_URL_OK(url) && anonKey) };
 }
 const PROV_URL_OK = u => !!PROV.validUrl(u);
 const tokenOf = req => { const m = /^Bearer\s+(\S+)$/i.exec(req.headers.authorization || ''); return m ? m[1] : ''; };
@@ -939,7 +939,7 @@ async function api(req, res, p) {
     if (r[0] === 'supabase') {
       const e = process.env, c = db.supabase, eff = sbCfg();
       const info = () => { const eff = sbCfg(); return {  url: c.url, anonKey: c.anonKey ? '…' + c.anonKey.slice(-6) : '', hasAnon: !!eff.anonKey, hasService: !!eff.serviceKey, serviceHint: eff.serviceKey ? '…' + eff.serviceKey.slice(-4) : '', required: eff.required, google: !!c.google, enabled: eff.enabled, effectiveUrl: eff.url,
-        env: { url: !!e.SUPABASE_URL, anon: !!(e.SUPABASE_ANON_KEY || e.SUPABASE_KEY), service: !!(e.SUPABASE_SERVICE_KEY || e.SUPABASE_SERVICE_ROLE_KEY), required: e.REQUIRE_LOGIN !== undefined } }; };
+        env: { url: !!e.SUPABASE_URL, anon: !!(e.SUPABASE_ANON_KEY || e.SUPABASE_KEY), service: !!(e.SUPABASE_SERVICE_KEY || e.SUPABASE_SERVICE_ROLE_KEY), required: e.REQUIRE_LOGIN !== undefined, google: e.GOOGLE_LOGIN !== undefined } }; };
       if (id === 'test' && m === 'POST') {
         if (!eff.enabled) return send(res, 400, { error: 'Informe o endereço (https://…supabase.co) e a chave anon.' });
         const h = await SB.health(eff); let users = null; const st = h.serviceTest; if (st && !st.ok) h.serviceError = 'HTTP ' + st.status + ', chave ' + st.format + (st.msg ? ', Supabase diz: ' + st.msg : ''); if (h.ok && eff.serviceKey && !h.serviceError) { try { users = (await SB.listUsers(eff, 1, 1)).total; } catch (x) { h.serviceError = x.message; } }

@@ -347,6 +347,7 @@ O projeto roda como função (`api/index.js` + `vercel.json`). Na Vercel o disco
 | `ADMIN_PATH` | Endereço secreto do painel (ex.: `painel-meu-segredo`; 4 a 40 letras, números, `-` ou `_`; não pode ser `api`, `admin`, `docs`, `index`). O painel abre em `https://seusite.vercel.app/<ADMIN_PATH>` |
 | `ADMIN_PASSWORD` | Senha do painel (também assina a sessão do login) |
 | `TRUST_PROXY` | `1` |
+| `GOOGLE_LOGIN` | `1` para mostrar o botão "Continuar com o Google" (também precisa ativar o Google no Supabase: Authentication > Sign In / Providers > Google, e pôr o endereço do site em Site URL e Redirect URLs) |
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_KEY` | Guardam configurações e créditos (sem isso, tudo se perde a cada reinício) |
 
 Depois de salvar as variáveis, faça um novo deploy (Redeploy).
