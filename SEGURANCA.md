@@ -20,7 +20,7 @@
 ## Segunda rodada (riscos que tinham ficado de fora)
 | # | Onde | O que foi feito |
 |---|------|-----------------|
-| 14 | `public/js/auth.js` | **Login CSRF corrigido com PKCE.** O retorno do Google/e-mail agora usa `?code=` e só vale no navegador que iniciou o pedido (o `code_verifier` fica guardado lá). Tokens no `#hash` não são mais aceitos e são removidos do endereço. |
+| 14 | `public/js/auth.js` | **Login CSRF corrigido com PKCE.** O retorno do Google/e-mail agora usa `?code=` e só vale no navegador que iniciou o pedido (o `code_verifier` fica guardado lá). Tokens no `#hash` não são aceitos e são removidos do endereço, **com uma exceção deliberada: o link de recuperar senha** (`type=recovery`, ou `token_hash` no modelo de e-mail personalizado), que precisa funcionar quando o e-mail é aberto em outro navegador/aparelho. Nele, o token é conferido no Supabase e a janela "Nova senha" mostra de qual conta é, com opção de cancelar (descarta a sessão). |
 | 15 | `server.js` + Admin > Segurança | **2FA (TOTP)** para o painel: Google Authenticator, Authy, 1Password etc. Aceita ±30 s de relógio, não aceita reutilizar o mesmo código, e a resposta não revela se errou a senha ou o código. Ativação e desativação pelo painel. |
 | 16 | `server.js` login | **Força bruta distribuída:** no máximo 3 conferências simultâneas e, se houver muitas falhas somadas de todos os IPs, cada tentativa passa a esperar (até 5 s), sem trancar o admin legítimo. |
 | 17 | `server.js` | **Chaves cifradas em disco:** com `DATA_KEY` no ambiente, as chaves de IA, a `service_role` e o segredo do 2FA são gravadas com AES-256-GCM. Errar a `DATA_KEY` encerra o servidor (não apaga nada). |
@@ -51,7 +51,7 @@ Cupons valiosos: defina sempre **usos totais** e **validade**, e ative *Confirm 
 ## Limitações que continuam
 - Sem Supabase configurado, o site é aberto a qualquer visitante (só há limites por IP e globais).
 - Com `DATA_KEY` na mesma máquina/painel de hospedagem do `dados.json`, a proteção é contra vazamento do arquivo (backup, repositório), não contra quem já controla o servidor.
-- No Supabase, ative *Confirm email* e confira *Redirect URLs*: o PKCE exige que o link de retorno seja o mesmo domínio do site.
+- No Supabase, ative *Confirm email* e confira *Redirect URLs* (`https://SEU-SITE/**`): o retorno do Google e dos e-mails sempre cai na raiz do site, no mesmo domínio em que a pessoa começou (o PKCE guarda o verificador nesse domínio).
 
 ## Créditos
 
