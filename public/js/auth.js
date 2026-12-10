@@ -207,6 +207,8 @@
     CFG = Object.assign({ enabled: false, required: false }, c.auth || {});
     if (!CFG.enabled) return;
     var h = fromUrl(); S = load();
+    // Botão do Google automático: se o Supabase diz que o provedor está ligado, mostra o botão (só some se GOOGLE_LOGIN=0 no servidor).
+    var autoG = CFG.google || CFG.googleOff ? Promise.resolve() : api('GET', '/auth/v1/settings').then(function (s) { if (s && s.external && s.external.google) CFG.google = true; }).catch(function () {});
     var chain = Promise.resolve(), after = null;
     var askNew = function () { after = function () { open('newpass'); }; };
     var fail = function (msg) { after = function () { open('login', msg); }; };
@@ -225,7 +227,7 @@
       }).catch(function (er) { fail(er.message || 'Link inválido ou expirado. Tente de novo.'); });
       else if (!S) fail(LOST);
     }
-    return chain.then(function () { return ensureFresh(); }).then(function () { notify(); if (after) after(); });
+    return autoG.then(function () { return chain; }).then(function () { return ensureFresh(); }).then(function () { notify(); if (after) after(); });
   }).catch(function () {});
   document.addEventListener('DOMContentLoaded', function () { render(); });
 })();

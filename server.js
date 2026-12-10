@@ -742,7 +742,7 @@ async function api(req, res, p) {
     }
 
     // IA: as chaves dos provedores ficam só no servidor. Limite por IP para ninguém gastar a cota.
-    if (p === '/api/config' && m === 'GET') { const c = sbCfg(); return send(res, 200, { auth: { enabled: c.enabled, required: c.enabled && c.required, url: c.enabled ? c.url : '', anonKey: c.enabled ? c.anonKey : '', google: c.enabled && c.google } }, { 'Cache-Control': 'no-store' }); }
+    if (p === '/api/config' && m === 'GET') { const c = sbCfg(); return send(res, 200, { auth: { enabled: c.enabled, required: c.enabled && c.required, url: c.enabled ? c.url : '', anonKey: c.enabled ? c.anonKey : '', google: c.enabled && c.google, googleOff: /^(0|false|no|nao|não|off|desligado)$/i.test(String(process.env.GOOGLE_LOGIN || '').trim()) } }, { 'Cache-Control': 'no-store' }); }
     // Saldo de créditos de quem está perguntando (só leitura; quem decide é sempre o servidor).
     if (p === '/api/credits' && m === 'GET') {
       const c = sbCfg(), user = await authUser(req);
