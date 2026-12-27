@@ -371,21 +371,30 @@ const LOOKS={cartoon:{},
  blueprint:{ops:[['gray',1],['inv',1],['tint','#2a6cff',.9],['grid',.16]]},
  pastel:{ink:'#4a3f5c',ops:[['scr','#ffe0ef',.4],['gray',.2]]},
  vintage:{ink:'#3a2a1a',boil:.6,ops:[['gray',.4],['tint','#b98b55',.85],['grain',.3],['vig',.5]]}};
-const OFF=document.createElement('canvas'),OC=OFF.getContext('2d'),TILES={};
-function tile(k,w,h,fn){if(!TILES[k]){const q=document.createElement('canvas');q.width=w;q.height=h;fn(q.getContext('2d'),w,h);TILES[k]=c.createPattern(q,'repeat')}return TILES[k]}
+const OFF=document.createElement('canvas'),OC=OFF.getContext('2d');
+/* Camadas que não mudam (grão, linhas, pontos, vinheta) são desenhadas uma vez no tamanho do vídeo e só copiadas a cada quadro:
+   preencher a tela com textura em todo quadro travava a prévia e a gravação no celular. */
+const LAYERS=new Map();
+function layer(key,pad,fn){const k=key+'|'+cv.width+'x'+cv.height;let q=LAYERS.get(k);if(q)return q;
+  q=document.createElement('canvas');q.width=cv.width+pad;q.height=cv.height+pad;const x=q.getContext('2d');x.setTransform(S,0,0,S,0,0);fn(x,q.width/S,q.height/S);
+  if(LAYERS.size>=8)LAYERS.delete(LAYERS.keys().next().value);LAYERS.set(k,q);return q}
+function put(q,dx=0,dy=0){c.setTransform(1,0,0,1,0,0);c.drawImage(q,dx,dy)}
+function mkTile(w,h,fn){const q=document.createElement('canvas');q.width=w;q.height=h;fn(q.getContext('2d'));return q}
 function postFx(LK,t){
   if(!LK.ops)return;const cw=cv.width,ch=cv.height;
   for(const[op,a,b]of LK.ops){c.save();
     if(op==='gray'){c.globalCompositeOperation='saturation';c.globalAlpha=a;c.fillStyle='#808080';c.fillRect(0,0,W,H)}
     else if(op==='mul'||op==='scr'||op==='ovl'||op==='tint'){c.globalCompositeOperation={mul:'multiply',scr:'screen',ovl:'overlay',tint:'color'}[op];c.globalAlpha=b??1;c.fillStyle=a;c.fillRect(0,0,W,H)}
     else if(op==='inv'){c.globalCompositeOperation='difference';c.globalAlpha=a;c.fillStyle='#fff';c.fillRect(0,0,W,H)}
-    else if(op==='grain'){const r=mulberry32(Math.floor(t*24)+1);c.globalCompositeOperation='overlay';c.globalAlpha=a;c.translate(r()*128,r()*128);
-      c.fillStyle=tile('g',128,128,(x)=>{const q=mulberry32(4);for(let i=0;i<1100;i++){const v=Math.floor(q()*255);x.fillStyle=`rgb(${v},${v},${v})`;x.fillRect(q()*128,q()*128,2,2)}});c.fillRect(-128,-128,W+256,H+256)}
-    else if(op==='scan'){c.globalCompositeOperation='multiply';c.globalAlpha=1-a;c.fillStyle=tile('s',2,6,(x)=>{x.fillStyle='#fff';x.fillRect(0,0,2,6);x.fillStyle='#000';x.fillRect(0,0,2,2)});c.globalAlpha=a*2;c.fillRect(0,0,W,H)}
-    else if(op==='dots'){c.globalCompositeOperation='multiply';c.globalAlpha=1;c.fillStyle=tile('d',14,14,(x)=>{x.fillStyle='#fff';x.fillRect(0,0,14,14);x.fillStyle=`rgba(0,0,0,${a*3})`;x.beginPath();x.arc(7,7,3.2,0,7);x.fill()});c.fillRect(0,0,W,H)}
+    else if(op==='grain'){const r=mulberry32(Math.floor(t*24)+1),pad=Math.ceil(128*S);
+      const q=layer('grain',pad,(x,w,h)=>{x.fillStyle=x.createPattern(mkTile(128,128,y=>{const n=mulberry32(4);for(let i=0;i<1100;i++){const v=Math.floor(n()*255);y.fillStyle=`rgb(${v},${v},${v})`;y.fillRect(n()*128,n()*128,2,2)}}),'repeat');x.fillRect(0,0,w,h)});
+      c.globalCompositeOperation='overlay';c.globalAlpha=a;const ox=Math.round(r()*128*S),oy=Math.round(r()*128*S);put(q,ox-pad,oy-pad)}
+    else if(op==='scan'){// linha preta semitransparente: o mesmo resultado do "multiply" de antes, bem mais barato
+      put(layer('scan'+a,0,(x,w,h)=>{x.fillStyle=x.createPattern(mkTile(2,6,y=>{y.fillStyle=`rgba(0,0,0,${Math.min(1,a*2)})`;y.fillRect(0,0,2,2)}),'repeat');x.fillRect(0,0,w,h)}))}
+    else if(op==='dots'){put(layer('dots'+a,0,(x,w,h)=>{x.fillStyle=x.createPattern(mkTile(14,14,y=>{y.fillStyle=`rgba(0,0,0,${a*3})`;y.beginPath();y.arc(7,7,3.2,0,7);y.fill()}),'repeat');x.fillRect(0,0,w,h)}))}
     else if(op==='pix'){OFF.width=Math.ceil(cw/a);OFF.height=Math.ceil(ch/a);OC.drawImage(cv,0,0,OFF.width,OFF.height);c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=false;c.drawImage(OFF,0,0,cw,ch)}
     else if(op==='glow'){OFF.width=Math.ceil(cw/7);OFF.height=Math.ceil(ch/7);OC.drawImage(cv,0,0,OFF.width,OFF.height);c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='lighter';c.globalAlpha=a;c.imageSmoothingEnabled=true;c.drawImage(OFF,0,0,cw,ch)}
-    else if(op==='vig'){const g=c.createRadialGradient(W/2,H/2,H*.25,W/2,H/2,H*.75);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,`rgba(0,0,0,${a})`);c.fillStyle=g;c.fillRect(0,0,W,H)}
+    else if(op==='vig'){put(layer('vig'+a,0,x=>{const g=x.createRadialGradient(W/2,H/2,H*.25,W/2,H/2,H*.75);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,`rgba(0,0,0,${a})`);x.fillStyle=g;x.fillRect(0,0,W,H)}))}
     else if(op==='grid'){c.strokeStyle=`rgba(255,255,255,${a})`;c.lineWidth=2;c.beginPath();for(let x=0;x<=W;x+=90){c.moveTo(x,0);c.lineTo(x,H)}for(let y=0;y<=H;y+=90){c.moveTo(0,y);c.lineTo(W,y)}c.stroke()}
     c.restore()}}
 function track(a,t){
