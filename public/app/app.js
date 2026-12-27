@@ -27,6 +27,20 @@
     goStep(1);
   }
 
+  /* ---------- painel: exportar e importar logo na primeira tela ---------- */
+  var home = document.getElementById('t-painel');
+  if (home && document.getElementById('bk-dl')) {
+    var card = document.createElement('div');
+    card.className = 'card'; card.style.marginBottom = '16px';
+    card.innerHTML = '<h3 style="margin-top:0">Configurações</h3><p class="muted">Salva num arquivo os ajustes do painel e os dados de Meus vídeos (os arquivos de vídeo não vão junto). O arquivo fica em Downloads/Animae.</p>' +
+      '<label style="display:flex;gap:10px;align-items:center;margin-bottom:12px"><input type="checkbox" id="x-keys" style="flex:none;width:20px"> Incluir as chaves de API (não compartilhe o arquivo)</label>' +
+      '<div class="row"><button type="button" id="x-out">Exportar</button><button type="button" class="sec" id="x-in">Importar</button></div>';
+    home.insertBefore(card, home.children[1] || null);
+    var el = function (id) { return document.getElementById(id); };
+    el('x-out').onclick = function () { el('bk-keys').checked = el('x-keys').checked; el('bk-dl').click(); };
+    el('x-in').onclick = function () { el('bk-up').click(); };
+  }
+
   function toast(t) {
     var d = document.createElement('div');
     d.textContent = t;

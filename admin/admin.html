@@ -751,7 +751,7 @@ $('bk-dl').onclick=()=>run(async()=>{const j=await api('/api/admin/export'+($('b
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(j,null,1)],{type:'application/json'}));a.download='backup-shorts-'+new Date().toISOString().slice(0,10)+'.json';a.click();toast('Backup baixado.')});
 $('bk-up').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
   run(async()=>{let j;try{j=JSON.parse(await f.text())}catch{throw new Error('Arquivo inválido: não é um JSON.')}
-    if(!confirm('Restaurar este backup? Os padrões e a configuração de IA atuais serão substituídos.'))return;
+    if(!confirm('Restaurar este backup? As configurações atuais serão substituídas.'))return;
     await api('/api/admin/import','POST',j);toast('Backup restaurado.');await loadAll()})};
 $('cpurl').onclick=async()=>{try{await navigator.clipboard.writeText(location.origin+$('curpath').textContent);toast('Link copiado.')}catch{toast('Não consegui copiar: '+location.origin+$('curpath').textContent,true)}};
 /* ---- segurança ---- */

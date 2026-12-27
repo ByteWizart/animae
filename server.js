@@ -967,16 +967,23 @@ async function api(req, res, p) {
     if (r[0] === 'export' && m === 'GET') { // backup das configurações (sem as chaves, a menos que se peça ?keys=1)
       const withKeys = new URL(req.url, 'http://x').searchParams.get('keys') === '1';
       const provs = JSON.parse(JSON.stringify(db.ai.providers)); if (!withKeys) for (const v of Object.values(provs)) delete v.key;
-      return send(res, 200, { app: 'shorts-animados', version: 1, exportedAt: new Date().toISOString(), settings: db.settings, credits: db.credits.cfg, coupons: db.coupons, ai: { enabled: db.ai.enabled, provider: db.ai.provider, fallback: db.ai.fallback, perHour: db.ai.perHour, extra: db.ai.extra, providers: provs } });
+      return send(res, 200, { app: 'shorts-animados', version: 1, exportedAt: new Date().toISOString(), settings: db.settings, credits: db.credits.cfg, coupons: db.coupons, tts: db.tts, ai: { enabled: db.ai.enabled, provider: db.ai.provider, fallback: db.ai.fallback, perHour: db.ai.perHour, extra: db.ai.extra, providers: provs }, ...(APP.on ? { videos: APP.dump(DATA_DIR) } : {}) });
     }
     if (r[0] === 'import' && m === 'POST') {
-      const b = await body(req, 2e5);
+      const b = await body(req, APP.on ? 3e7 : 2e5); // no app o backup inclui os vídeos salvos
       if (!b || b.app !== 'shorts-animados') return send(res, 400, { error: 'Esse arquivo não é um backup do painel.' });
       if (b.settings) db.settings = cleanSettings(b.settings, db.settings);
       if (b.credits && typeof b.credits === 'object') db.credits.cfg = CR.cleanCfg(b.credits, db.credits.cfg);
       if (b.coupons && typeof b.coupons === 'object') db.coupons = CUPON.normalize(b.coupons);
       if (b.ai && typeof b.ai === 'object') { const err = applyAi(b.ai); if (err) return send(res, 400, { error: err }); }
-      save(); await cfgDbSave(); return send(res, 200, { ok: true });
+      if (b.tts && typeof b.tts === 'object') {
+        const t = b.tts;
+        if (t.enabled !== undefined) db.tts.enabled = !!t.enabled;
+        if (+t.perHour) db.tts.perHour = Math.round(clampN(+t.perHour, 1, 5000, db.tts.perHour));
+        if (typeof t.voice === 'string' && /^[a-z]{2,3}-[A-Z]{2}-[A-Za-z]{2,40}Neural$/.test(t.voice)) db.tts.voice = t.voice;
+      }
+      const videos = APP.on && Array.isArray(b.videos) ? APP.restore(DATA_DIR, b.videos) : 0;
+      save(); await cfgDbSave(); return send(res, 200, { ok: true, videos });
     }
 
     if (r[0] === 'credits') {

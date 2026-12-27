@@ -42,6 +42,21 @@ function store(dataDir) {
   return { read, write };
 }
 
+// Backup: os registros de "Meus vídeos" entram no arquivo de configurações do app.
+const dump = dataDir => store(dataDir).read();
+// Junta com o que já existe (nada é apagado): mesmo id atualiza, id novo é acrescentado.
+function restore(dataDir, items) {
+  const db = store(dataDir), all = db.read(), by = new Map(all.map(v => [v.id, v]));
+  let n = 0;
+  for (const x of items.slice(0, 5000)) {
+    if (!x || typeof x !== 'object' || !/^[a-f0-9]{12}$/.test(x.id)) continue;
+    const at = isNaN(Date.parse(x.at)) ? new Date().toISOString() : new Date(x.at).toISOString();
+    by.set(x.id, { posted: FIELDS.posted(), hashtags: [], titles: [], ...by.get(x.id), ...clean(x), id: x.id, at }); n++;
+  }
+  db.write([...by.values()].sort((a, b) => String(b.at).localeCompare(String(a.at))));
+  return n;
+}
+
 // Devolve true se o pedido era do modo aplicativo (e já foi respondido).
 function handle(req, res, p, { dataDir, send, body, page, adminPath }) {
   if (p === '/adm') { res.writeHead(302, { Location: '/' + adminPath, 'Cache-Control': 'no-store' }); res.end(); return true; }
@@ -75,4 +90,4 @@ function handle(req, res, p, { dataDir, send, body, page, adminPath }) {
   })().catch(e => { console.error(e); if (!res.headersSent) send(res, e.code && +e.code ? e.code : 500, { error: e.msg || 'Não consegui acessar os vídeos salvos.' }); });
   return true;
 }
-module.exports = { on, allowed, inject, handle };
+module.exports = { on, allowed, inject, handle, dump, restore };
