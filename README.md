@@ -364,5 +364,6 @@ A pasta `android/` transforma o projeto num app (Android 10 ou mais novo). O ser
 - **ADM**: o painel administrativo, sem pedir senha. Cole a chave de IA em *Provedores de IA*.
 
 O APK é compilado pelo GitHub Actions (`.github/workflows/android.yml`) e publicado em **Releases**.
+O APK não leva contas, créditos, cupons, suporte, tutorial nem as páginas do site. São dois arquivos: `Animae.apk` (celulares de 64 bits) e `Animae-32bit.apk`.
 A chave de assinatura em `android/animae.keystore` é de teste e fica no repositório: não use para publicar na Play Store.
 Desinstalar o app apaga os dados de "Meus vídeos" e as chaves (use *Exportar dados* antes); os vídeos em Filmes/Animae ficam.

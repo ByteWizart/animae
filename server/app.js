@@ -13,7 +13,16 @@ function allowed(req) {
   const m = /(?:^|;\s*)appk=([^;]+)/.exec(req.headers.cookie || '');
   return on && !!m && crypto.timingSafeEqual(sha(m[1]), sha(TOKEN));
 }
-const inject = html => on ? html.replace('</head>', '<link rel="stylesheet" href="/app/app.css"></head>').replace(/<\/body>(?![\s\S]*<\/body>)/i, '<script src="/app/mediabunny.min.js"></script><script src="/app/app.js"></script></body>') : html;
+// O app é de uma pessoa só: contas, créditos, cupons, suporte, tutorial e as páginas do site ficam de fora.
+const UNUSED = /^\/(?:docs|ajuda|privacidade|termos)(?:\.html)?$|^\/api\/(?:support|coupon|admin\/(?:supabase|credits|coupons|support))(?:\/|$)/;
+function unused(req, res, p) {
+  if (p === '/') { res.writeHead(302, { Location: '/gerar' }); res.end(); return true; }
+  if (!UNUSED.test(p)) return false;
+  res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' }); res.end('{"error":"Não existe no aplicativo."}');
+  return true;
+}
+const slim = html => html.replace(/<script src="\/?js\/(?:auth|cupom|suporte|guia)\.js"><\/script>\s*/g, '').replace('<html', '<html data-app="1"');
+const inject = html => on ? slim(html).replace('</head>', '<link rel="stylesheet" href="/app/app.css"></head>').replace(/<\/body>(?![\s\S]*<\/body>)/i, '<script src="/app/mediabunny.min.js"></script><script src="/app/app.js"></script></body>') : html;
 
 const text = (v, max) => String(v == null ? '' : v).slice(0, max);
 const num = (v, max) => Math.max(0, Math.min(max, +v || 0));
@@ -59,6 +68,7 @@ function restore(dataDir, items) {
 
 // Devolve true se o pedido era do modo aplicativo (e já foi respondido).
 function handle(req, res, p, { dataDir, send, body, page, adminPath }) {
+  if (unused(req, res, p)) return true;
   if (p === '/adm') { res.writeHead(302, { Location: '/' + adminPath, 'Cache-Control': 'no-store' }); res.end(); return true; }
   if (FILES[p]) {
     const [name, type] = FILES[p];

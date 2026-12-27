@@ -109,9 +109,8 @@ function save() {
   fs.renameSync(tmp, DATA_FILE);
   if (cfgHook.fn) try { cfgHook.fn(); } catch {}
 }
-const firstAppRun = APP.on && !fs.existsSync(DATA_FILE);
 load();
-if (firstAppRun) db.credits.cfg.enabled = false; // no app o celular é do dono: sem cota diária (dá para ligar no painel)
+if (APP.on) db.credits.cfg.enabled = false; // no app o celular é do dono: não existe cota de créditos
 // Os saldos mudam a cada uso: gravamos com um pequeno atraso (juntando vários usos numa só gravação) e ao encerrar.
 let saveTimer = null;
 const saveSoon = () => { if (saveTimer) return; saveTimer = setTimeout(() => { saveTimer = null; try { save(); } catch (e) { console.warn('Aviso: não consegui gravar os créditos (' + e.message + ')'); } }, 1500); saveTimer.unref && saveTimer.unref(); };
@@ -284,7 +283,7 @@ function sbCfg() {
   const anonKey = (e.SUPABASE_ANON_KEY || e.SUPABASE_KEY || c.anonKey || '').trim();
   const serviceKey = (e.SUPABASE_SERVICE_KEY || e.SUPABASE_SERVICE_ROLE_KEY || c.serviceKey || '').trim();
   const required = e.REQUIRE_LOGIN !== undefined ? !/^(0|false|no|nao|não)$/i.test(e.REQUIRE_LOGIN) : c.required !== false;
-  return { url, anonKey, serviceKey, required, google: String(e.GOOGLE_LOGIN || '').trim() ? !/^(0|false|no|nao|não|off|desligado)$/i.test(String(e.GOOGLE_LOGIN).trim()) : !!c.google, enabled: !!(PROV_URL_OK(url) && anonKey) };
+  return { url, anonKey, serviceKey, required, google: String(e.GOOGLE_LOGIN || '').trim() ? !/^(0|false|no|nao|não|off|desligado)$/i.test(String(e.GOOGLE_LOGIN).trim()) : !!c.google, enabled: !APP.on && !!(PROV_URL_OK(url) && anonKey) };
 }
 const PROV_URL_OK = u => !!PROV.validUrl(u);
 const tokenOf = req => { const m = /^Bearer\s+(\S+)$/i.exec(req.headers.authorization || ''); return m ? m[1] : ''; };
@@ -967,14 +966,15 @@ async function api(req, res, p) {
     if (r[0] === 'export' && m === 'GET') { // backup das configurações (sem as chaves, a menos que se peça ?keys=1)
       const withKeys = new URL(req.url, 'http://x').searchParams.get('keys') === '1';
       const provs = JSON.parse(JSON.stringify(db.ai.providers)); if (!withKeys) for (const v of Object.values(provs)) delete v.key;
-      return send(res, 200, { app: 'shorts-animados', version: 1, exportedAt: new Date().toISOString(), settings: db.settings, credits: db.credits.cfg, coupons: db.coupons, tts: db.tts, ai: { enabled: db.ai.enabled, provider: db.ai.provider, fallback: db.ai.fallback, perHour: db.ai.perHour, extra: db.ai.extra, providers: provs }, ...(APP.on ? { videos: APP.dump(DATA_DIR) } : {}) });
+      return send(res, 200, { app: 'shorts-animados', version: 1, exportedAt: new Date().toISOString(), settings: db.settings, ...(APP.on ? {} : { credits: db.credits.cfg, coupons: db.coupons }), tts: db.tts, ai: { enabled: db.ai.enabled, provider: db.ai.provider, fallback: db.ai.fallback, perHour: db.ai.perHour, extra: db.ai.extra, providers: provs }, ...(APP.on ? { videos: APP.dump(DATA_DIR) } : {}) });
     }
     if (r[0] === 'import' && m === 'POST') {
-      const b = await body(req, APP.on ? 3e7 : 2e5); // no app o backup inclui os vídeos salvos
+      const b = await body(req, 3e7); // o arquivo do app inclui os vídeos salvos, e o site precisa aceitá-lo (rota só do admin)
       if (!b || b.app !== 'shorts-animados') return send(res, 400, { error: 'Esse arquivo não é um backup do painel.' });
+      if (Array.isArray(b.items) && !b.settings) return send(res, 400, { error: 'Esse é um backup da biblioteca de histórias. Importe em Criar > Ideia > Minha biblioteca.' });
       if (b.settings) db.settings = cleanSettings(b.settings, db.settings);
-      if (b.credits && typeof b.credits === 'object') db.credits.cfg = CR.cleanCfg(b.credits, db.credits.cfg);
-      if (b.coupons && typeof b.coupons === 'object') db.coupons = CUPON.normalize(b.coupons);
+      if (!APP.on && b.credits && typeof b.credits === 'object') db.credits.cfg = CR.cleanCfg(b.credits, db.credits.cfg);
+      if (!APP.on && b.coupons && typeof b.coupons === 'object') db.coupons = CUPON.normalize(b.coupons);
       if (b.ai && typeof b.ai === 'object') { const err = applyAi(b.ai); if (err) return send(res, 400, { error: err }); }
       if (b.tts && typeof b.tts === 'object') {
         const t = b.tts;

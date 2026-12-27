@@ -4,6 +4,8 @@
 
   /* ---------- gerador em três telas: Ideia, Voz, Vídeo ---------- */
   var goStep = function () {};
+  var note = document.getElementById('libnote');
+  if (note) note.textContent = 'Fica salva neste celular. Exporte um backup para não perder.';
   var main = document.querySelector('main.app');
   if (main && document.getElementById('s3')) {
     var bar = document.createElement('nav');

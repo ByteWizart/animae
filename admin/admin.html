@@ -466,15 +466,16 @@ $('logout').onclick=async()=>{await fetch('/api/logout',{method:'POST',headers:{
 (async()=>{try{const s=await api('/api/session');s.admin?showApp():showLogin(s.totp)}catch{showLogin()}})();
 
 /* ---- abas ---- */
+const APP=document.documentElement.dataset.app==='1'; // app Android: sem contas, créditos, cupons e suporte
 const TABS=['painel','ia','atividade','conta','padroes','creditos','cupons','suporte','historico','seguranca'];
 function tab(n){TABS.forEach(t=>{$('t-'+t).classList.toggle('hidden',t!==n)});document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===n));try{history.replaceState(null,'','#'+n)}catch{}if(n==='atividade')run(loadLog);if(n==='conta')run(loadSb);if(n==='creditos')run(loadCred);if(n==='cupons')run(loadCup);if(n==='suporte')run(loadSup);window.scrollTo({top:0})}
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(b)tab(b.dataset.t)};
 $('tabs').onkeydown=e=>{const bs=[...document.querySelectorAll('#tabs button')],i=bs.findIndex(b=>b.getAttribute('aria-selected')==='true');
   const nx=e.key==='ArrowRight'||e.key==='ArrowDown',pv=e.key==='ArrowLeft'||e.key==='ArrowUp';if(nx||pv){e.preventDefault();const n=bs[(i+(nx?1:bs.length-1))%bs.length];tab(n.dataset.t);n.focus()}};
-if(TABS.includes(location.hash.slice(1)))tab(location.hash.slice(1));
+if(!APP&&TABS.includes(location.hash.slice(1)))tab(location.hash.slice(1));
 
 let HIST=[];
-async function loadAll(){await run(async()=>{await Promise.all([loadStatus(),loadHistory(),loadSettings(),loadAi(),loadLog(),loadSb(),loadCred(),loadSupCount()])})}
+async function loadAll(){await run(async()=>{await Promise.all([loadStatus(),loadHistory(),loadSettings(),loadAi(),loadLog(),...(APP?[]:[loadSb(),loadCred(),loadSupCount()])])})}
 
 /* ---- painel ---- */
 const IC={vid:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z"/>',clk:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',ai:'<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/>',up:'<path d="M12 20V10M7 14l5-5 5 5M5 4h14"/>'};
@@ -657,7 +658,7 @@ $('sp-conv').onkeydown=e=>{if(e.target.id==='sp-text'&&e.key==='Enter'&&(e.ctrlK
 $('sp-filter').onchange=renderSupList;$('sp-reload').onclick=()=>run(loadSup);
 $('sp-purge').onclick=()=>run(async()=>{if(!confirm('Apagar TODAS as conversas encerradas?'))return;const r=await api('/api/admin/support/purge','POST',{});toast(r.count+' conversa(s) apagada(s).');if(SUPT&&SUPT.closed){SUPID=null;SUPT=null;$('sp-conv').innerHTML='<div class="empty">Escolha uma conversa na lista.</div>'}await loadSup()});
 // Atualiza o contador (e a conversa aberta) sozinho enquanto o painel está aberto.
-setInterval(()=>{if(document.hidden||$('app').classList.contains('hidden'))return;
+setInterval(()=>{if(APP||document.hidden||$('app').classList.contains('hidden'))return;
   if(!$('t-suporte').classList.contains('hidden')){const typing=document.activeElement&&document.activeElement.id==='sp-text'&&$('sp-text').value;if(!typing)loadSup().catch(()=>{});else loadSupCount()}else loadSupCount()},15000);
 
 /* ---- IA ---- */

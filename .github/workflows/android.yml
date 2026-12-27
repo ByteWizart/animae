@@ -29,8 +29,9 @@ jobs:
         if: success()
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          cp android/app/build/outputs/apk/release/app-release.apk Animae.apk
-          gh release create "apk-$GITHUB_RUN_NUMBER" Animae.apk --target "$GITHUB_SHA" --title "Animaê Android 1.0.$GITHUB_RUN_NUMBER" --notes "Baixe o Animae.apk e instale (Android 10 ou mais novo)."
+          cp android/app/build/outputs/apk/release/app-arm64-v8a-release.apk Animae.apk
+          cp android/app/build/outputs/apk/release/app-armeabi-v7a-release.apk Animae-32bit.apk
+          gh release create "apk-$GITHUB_RUN_NUMBER" Animae.apk Animae-32bit.apk --target "$GITHUB_SHA" --title "Animaê Android 1.0.$GITHUB_RUN_NUMBER" --notes "Baixe o Animae.apk (Android 10 ou mais novo). Se o celular recusar a instalação, use o Animae-32bit.apk."
       - name: Publicar o erro
         if: failure()
         env: { GH_TOKEN: '${{ github.token }}' }

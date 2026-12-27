@@ -5,7 +5,11 @@ def nodeAssets = layout.buildDirectory.dir('nodeAssets')
 def copyNode = tasks.register('copyNodeProject', Sync) {
     into nodeAssets.map { it.dir('nodejs-project') }
     from(rootProject.projectDir.parentFile) {
-        include 'server.js', 'package.json', 'app/**', 'server/**', 'public/**', 'admin/**', 'database/**', 'node_modules/**'
+        include 'server.js', 'package.json', 'app/**', 'server/**', 'public/**', 'admin/**', 'node_modules/**'
+        // fora do app: páginas do site, login, cupons, suporte, tutorial e arquivos que o servidor não usa
+        exclude 'public/home.html', 'public/docs.html', 'public/privacidade.html', 'public/termos.html', 'public/404.html', 'public/og.jpg', 'public/robots.txt'
+        exclude 'public/js/auth.js', 'public/js/cupom.js', 'public/js/suporte.js', 'public/js/guia.js'
+        exclude 'node_modules/**/*.md', 'node_modules/**/*.ts', 'node_modules/**/*.map'
     }
 }
 
@@ -19,9 +23,10 @@ android {
         targetSdk 34
         versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int)
         versionName "1.0.${System.getenv('GITHUB_RUN_NUMBER') ?: '0'}"
-        ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
         externalNativeBuild { cmake { arguments '-DANDROID_STL=c++_shared' } }
     }
+    // Um APK por processador: cada um leva só o seu motor Node, que é quase todo o peso do app.
+    splits { abi { enable true; reset(); include 'arm64-v8a', 'armeabi-v7a'; universalApk false } }
     // Chave fixa (de teste) para uma versão nova instalar por cima da antiga sem apagar os dados.
     signingConfigs { fixa { storeFile file('../animae.keystore'); storePassword 'animae123'; keyAlias 'animae'; keyPassword 'animae123' } }
     buildTypes { release { signingConfig signingConfigs.fixa; minifyEnabled false } }
