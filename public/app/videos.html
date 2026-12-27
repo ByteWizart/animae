@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meus vídeos · Animaê</title>
+<script src="/js/theme.js"></script>
+<link rel="stylesheet" href="/css/ui.css">
+<style>
+body.page{padding:0 14px 32px}
+.wrap{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.vd{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.vd summary{cursor:pointer;font-weight:700;overflow-wrap:anywhere}
+.vd summary small{display:block;font-weight:400;color:var(--muted)}
+.vd .in{display:flex;flex-direction:column;gap:10px;padding-top:12px}
+.vd label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.vd input[type=text],.vd textarea,#q{width:100%;font-size:15px}
+.vd textarea{min-height:84px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.vd .chk{flex-direction:row;align-items:center;gap:6px}
+</style></head>
+<body class="page"><div class="wrap">
+<h1>Meus vídeos</h1>
+<input type="text" id="q" placeholder="Buscar por título ou hashtag" aria-label="Buscar">
+<div class="row"><button type="button" class="sec sm" id="add">Novo registro</button><button type="button" class="sec sm" id="exp">Exportar dados</button></div>
+<div id="list" class="wrap" aria-live="polite"></div>
+</div>
+<script src="/app/videos.js"></script>
+</body></html>

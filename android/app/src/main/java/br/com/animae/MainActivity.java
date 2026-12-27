@@ -1,0 +1,205 @@
+package br.com.animae;
+
+import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.content.Intent;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Gravity;
+import android.view.View;
+import android.view.WindowManager;
+import android.webkit.CookieManager;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.net.HttpURLConnection;
+
+/** Três abas (Criar, Meus vídeos, ADM), cada uma com o seu WebView para não perder o que está na tela. */
+public class MainActivity extends Activity {
+    private static final int PICK_FILE = 1;
+    private static final String[] NAMES = {"Criar", "Meus vídeos", "ADM"};
+    private static final String[] PATHS = {"/gerar", "/videos", "/adm"};
+
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final WebView[] views = new WebView[3];
+    private final TextView[] tabs = new TextView[3];
+    private final boolean[] loaded = new boolean[3];
+    private TextView status;
+    private ValueCallback<Uri[]> fileCallback;
+    private int current;
+    private boolean ready, busy, destroyed;
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        NodeServer.start(this);
+        CookieManager.getInstance().setCookie(NodeServer.URL, "appk=" + NodeServer.token(this) + "; Path=/; HttpOnly; SameSite=Strict");
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        FrameLayout content = new FrameLayout(this);
+        Bridge bridge = new Bridge(this);
+        for (int i = 0; i < 3; i++) {
+            views[i] = createWebView(bridge);
+            views[i].setVisibility(i == 0 ? View.VISIBLE : View.GONE);
+            content.addView(views[i]);
+        }
+        status = new TextView(this);
+        status.setText("Ligando o Animaê…");
+        status.setGravity(Gravity.CENTER);
+        status.setTextSize(16);
+        content.addView(status);
+        root.addView(content, new LinearLayout.LayoutParams(-1, 0, 1));
+
+        LinearLayout bar = new LinearLayout(this);
+        bar.setBackgroundColor(Color.parseColor("#14121d"));
+        for (int i = 0; i < 3; i++) {
+            final int index = i;
+            tabs[i] = new TextView(this);
+            tabs[i].setText(NAMES[i]);
+            tabs[i].setGravity(Gravity.CENTER);
+            tabs[i].setTextSize(14);
+            tabs[i].setOnClickListener(v -> select(index));
+            bar.addView(tabs[i], new LinearLayout.LayoutParams(0, (int) (56 * getResources().getDisplayMetrics().density), 1));
+        }
+        root.addView(bar);
+        setContentView(root);
+        paintTabs();
+        waitForServer();
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private WebView createWebView(Bridge bridge) {
+        WebView w = new WebView(this);
+        WebSettings s = w.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setAllowFileAccess(false);
+        w.addJavascriptInterface(bridge, "AnimaeNative");
+        w.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                Uri u = request.getUrl();
+                if ("127.0.0.1".equals(u.getHost()) && u.getPort() == NodeServer.PORT) return false;
+                // links externos (ex.: criar chave de IA) abrem no navegador, sem acesso à ponte do app
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, u));
+                } catch (Exception ignored) {
+                    Toast.makeText(MainActivity.this, "Não consegui abrir o link.", Toast.LENGTH_SHORT).show();
+                }
+                return true;
+            }
+        });
+        // o WebChromeClient também mostra as janelas de confirm() e prompt() das páginas
+        w.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (fileCallback != null) fileCallback.onReceiveValue(null);
+                fileCallback = callback;
+                Intent pick = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+                try {
+                    startActivityForResult(pick, PICK_FILE);
+                } catch (Exception e) {
+                    fileCallback = null;
+                    return false;
+                }
+                return true;
+            }
+        });
+        return w;
+    }
+
+    private void waitForServer() {
+        new Thread(() -> {
+            for (int i = 0; i < 240 && !destroyed; i++) {
+                try {
+                    HttpURLConnection c = (HttpURLConnection) new java.net.URL(NodeServer.URL + "/api/session").openConnection();
+                    c.setRequestProperty("Cookie", "appk=" + NodeServer.token(this));
+                    c.setConnectTimeout(1000);
+                    c.setReadTimeout(2000);
+                    int code = c.getResponseCode();
+                    c.disconnect();
+                    if (code == 200) {
+                        main.post(() -> {
+                            ready = true;
+                            status.setVisibility(View.GONE);
+                            show(current);
+                        });
+                        return;
+                    }
+                } catch (Exception ignored) {
+                    // ainda ligando
+                }
+                try {
+                    Thread.sleep(500);
+                } catch (InterruptedException e) {
+                    return;
+                }
+            }
+            main.post(() -> status.setText("O servidor não ligou. Feche o app e abra de novo."));
+        }).start();
+    }
+
+    private void select(int index) {
+        if (busy && index != current) {
+            Toast.makeText(this, "Aguarde o vídeo terminar de gravar.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        current = index;
+        paintTabs();
+        if (ready) show(index);
+    }
+
+    private void show(int index) {
+        for (int i = 0; i < 3; i++) views[i].setVisibility(i == index ? View.VISIBLE : View.GONE);
+        if (!loaded[index]) {
+            loaded[index] = true;
+            views[index].loadUrl(NodeServer.URL + PATHS[index]);
+        } else if (index == 1) {
+            views[index].evaluateJavascript("window.reloadVideos && reloadVideos()", null);
+        }
+    }
+
+    private void paintTabs() {
+        for (int i = 0; i < 3; i++) tabs[i].setTextColor(Color.parseColor(i == current ? "#b7a5ff" : "#9d99b6"));
+    }
+
+    void setBusy(boolean value) {
+        busy = value;
+        if (value) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    }
+
+    @Override
+    protected void onActivityResult(int request, int result, Intent data) {
+        if (request != PICK_FILE || fileCallback == null) return;
+        Uri uri = result == RESULT_OK && data != null ? data.getData() : null;
+        fileCallback.onReceiveValue(uri == null ? null : new Uri[]{uri});
+        fileCallback = null;
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (views[current].canGoBack()) views[current].goBack();
+        else moveTaskToBack(true);
+    }
+
+    @Override
+    protected void onDestroy() {
+        destroyed = true;
+        for (WebView w : views) w.destroy();
+        super.onDestroy();
+    }
+}

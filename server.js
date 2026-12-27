@@ -9,6 +9,7 @@ const TTS = require('./server/tts.js');
 const CRED = require('./server/credits.js');
 const CUPON = require('./server/cupons.js');
 const SUPORTE = require('./server/suporte.js');
+const APP = require('./server/app.js'); // modo aplicativo Android (só liga com APP_TOKEN)
 
 const dir = __dirname;
 const PORT = +process.env.PORT || 3000;
@@ -108,7 +109,9 @@ function save() {
   fs.renameSync(tmp, DATA_FILE);
   if (cfgHook.fn) try { cfgHook.fn(); } catch {}
 }
+const firstAppRun = APP.on && !fs.existsSync(DATA_FILE);
 load();
+if (firstAppRun) db.credits.cfg.enabled = false; // no app o celular é do dono: sem cota diária (dá para ligar no painel)
 // Os saldos mudam a cada uso: gravamos com um pequeno atraso (juntando vários usos numa só gravação) e ao encerrar.
 let saveTimer = null;
 const saveSoon = () => { if (saveTimer) return; saveTimer = setTimeout(() => { saveTimer = null; try { save(); } catch (e) { console.warn('Aviso: não consegui gravar os créditos (' + e.message + ')'); } }, 1500); saveTimer.unref && saveTimer.unref(); };
@@ -166,6 +169,7 @@ const newSession = () => {
 };
 const cookieOf = req => Object.fromEntries((req.headers.cookie || '').split(';').map(s => s.trim().split('=')).filter(a => a[0]).map(a => [a[0], a.slice(1).join('=')]));
 function isAdmin(req) {
+  if (APP.on && APP.allowed(req)) return true;
   const t = cookieOf(req).sid;
   if (!t) return false;
   if (ON_VERCEL && SESS_SECRET()) {
@@ -1095,8 +1099,11 @@ const fillPage = (html, req) => html
   .replace(/\{\{CONTACT_EXTRA\}\}/g, CONTACT_URL ? ' ou em <a href="' + escH(CONTACT_URL) + '">' + escH(CONTACT_URL.replace(/^https?:\/\//, '')) + '</a>' : CONTACT_EMAIL ? ' ou pelo e-mail <a href="mailto:' + escH(CONTACT_EMAIL) + '">' + escH(CONTACT_EMAIL) + '</a>' : '');
 const handle = (req, res) => {
   secHeaders(req, res);
+  if (APP.on && !APP.allowed(req)) { res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('acesso só pelo aplicativo'); }
   let p;
   try { p = decodeURIComponent(req.url.split('?')[0]); } catch { res.writeHead(400); return res.end(); }
+  const htmlPage = (r, html) => { const n = crypto.randomBytes(16).toString('base64'); r.writeHead(200, { 'Content-Type': types['.html'], 'Cache-Control': 'no-store', 'Content-Security-Policy': csp(n) }); r.end(withNonce(APP.inject(html), n)); };
+  if (APP.on && APP.handle(req, res, p, { dataDir: DATA_DIR, send, body, page: htmlPage, adminPath: adminPath() })) return;
   if (p.startsWith('/api/')) return api(req, res, p);
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
   if (p === '/') p = '/home.html';           // página inicial (explica o site)
@@ -1109,7 +1116,7 @@ const handle = (req, res) => {
     let d; try { d = fs.readFileSync(path.join(dir, 'admin', 'admin.html'), 'utf8'); } catch { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('não encontrado'); }
     const n = crypto.randomBytes(16).toString('base64');
     res.writeHead(200, { 'Content-Type': types['.html'], 'X-Robots-Tag': 'noindex', 'Cache-Control': 'no-store', 'Content-Security-Policy': csp(n) });
-    return res.end(req.method === 'HEAD' ? undefined : withNonce(d, n));
+    return res.end(req.method === 'HEAD' ? undefined : withNonce(APP.inject(d), n));
   }
   const key = p.slice(1).toLowerCase();
   const f = !/[\\:\u0000]/.test(key) && !key.split('/').some(x => !x || x.startsWith('.') || /[. ]$/.test(x)) ? PUBLIC_MAP.get(key) : null;
@@ -1117,7 +1124,7 @@ const handle = (req, res) => {
   fs.readFile(f, (e, d) => {
     if (e) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('não encontrado'); }
     const ext = path.extname(f).toLowerCase(), h = { 'Content-Type': types[ext] || 'application/octet-stream' };
-    if (ext === '.html') { const n = crypto.randomBytes(16).toString('base64'); h['Content-Security-Policy'] = csp(n); h['Cache-Control'] = 'no-store'; d = withNonce(fillPage(d.toString('utf8'), req), n); }
+    if (ext === '.html') { const n = crypto.randomBytes(16).toString('base64'); h['Content-Security-Policy'] = csp(n); h['Cache-Control'] = 'no-store'; d = withNonce(APP.inject(fillPage(d.toString('utf8'), req)), n); }
     else if (ext === '.jpg') h['Cache-Control'] = 'public, max-age=3600';
     res.writeHead(200, h);
     res.end(req.method === 'HEAD' ? undefined : d);
@@ -1155,7 +1162,7 @@ const onStart = async () => {
 if (ON_VERCEL) {
   ensureAdminDefaults();
   module.exports = async (req, res) => { await ready; return handle(req, res); }; // api/index.js repassa tudo para cá
-} else ready.then(() => server.listen(PORT, onStart));
+} else ready.then(() => server.listen(PORT, APP.on ? '127.0.0.1' : undefined, onStart)); // no app, só o próprio celular alcança
 
 /* ---------- limpeza periódica da memória ---------- */
 setInterval(() => {

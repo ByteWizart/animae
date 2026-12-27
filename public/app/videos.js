@@ -1,0 +1,90 @@
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var all = [], openId = null;
+  var N = function () { return window.AnimaeNative || null; };
+  var toast = function (t) { if (window.AnimaeApp) AnimaeApp.toast(t); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+
+  async function api(method, path, body) {
+    var r = await fetch('/api/app/videos' + path, { method: method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
+    var j = await r.json();
+    if (!r.ok) throw new Error(j.error || 'Erro ' + r.status);
+    return j;
+  }
+  function fail(e) { toast(e.message); }
+  var caption = function (v) { return [v.title, v.description, (v.hashtags || []).join(' ')].filter(Boolean).join('\n\n'); };
+
+  function card(v) {
+    var p = v.posted || {};
+    var chk = function (k, l) { return '<label class="chk"><input type="checkbox" data-p="' + k + '"' + (p[k] ? ' checked' : '') + '>' + l + '</label>'; };
+    var done = ['tiktok', 'youtube', 'instagram'].filter(function (k) { return p[k]; });
+    var info = [new Date(v.at).toLocaleDateString('pt-BR'), v.duration ? Math.round(v.duration) + ' s' : '', done.length ? 'postado: ' + done.join(', ') : 'não postado'].filter(Boolean).join(' · ');
+    return '<details class="vd" data-id="' + v.id + '"' + (v.id === openId ? ' open' : '') + '><summary>' + esc(v.title || v.name || 'Sem título') + '<small>' + esc(info) + '</small></summary><div class="in">' +
+      '<label>Título<input type="text" data-f="title" maxlength="200" value="' + esc(v.title) + '"></label>' +
+      (v.titles && v.titles.length > 1 ? '<div class="row">' + v.titles.map(function (t) { return '<button type="button" class="sec sm" data-t="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') + '</div>' : '') +
+      '<label>Descrição<textarea data-f="description">' + esc(v.description) + '</textarea></label>' +
+      '<label>Hashtags<textarea data-f="hashtags">' + esc((v.hashtags || []).join(' ')) + '</textarea></label>' +
+      '<label>Texto da miniatura<input type="text" data-f="thumb" value="' + esc(v.thumb) + '"></label>' +
+      '<label>Anotações<textarea data-f="notes">' + esc(v.notes) + '</textarea></label>' +
+      (v.facts ? '<div class="muted">Confira antes de postar: ' + esc(v.facts) + '</div>' : '') +
+      '<div class="row">' + chk('tiktok', 'TikTok') + chk('youtube', 'YouTube') + chk('instagram', 'Instagram') + '</div>' +
+      '<div class="row"><button type="button" data-a="save">Salvar</button><button type="button" class="sec" data-a="copy">Copiar legenda</button>' +
+      (v.uri ? '<button type="button" class="sec" data-a="share">Compartilhar</button><button type="button" class="sec" data-a="play">Ver vídeo</button>' : '') +
+      '<button type="button" class="sec" data-a="del">Apagar</button></div>' +
+      (v.script ? '<details><summary class="muted">Roteiro</summary><div>' + esc(v.script) + '</div></details>' : '') +
+      '</div></details>';
+  }
+
+  function render() {
+    var q = $('q').value.trim().toLowerCase();
+    var shown = all.filter(function (v) { return !q || [v.title, v.name, v.description, (v.hashtags || []).join(' ')].join(' ').toLowerCase().indexOf(q) >= 0; });
+    $('list').innerHTML = shown.length ? shown.map(card).join('') : '<p class="muted">' + (all.length ? 'Nada encontrado.' : 'Nenhum vídeo ainda. Gere um na aba Criar.') + '</p>';
+  }
+  async function load() { all = await api('GET', ''); render(); }
+
+  function formData(el) {
+    var d = {};
+    el.querySelectorAll('[data-f]').forEach(function (i) { d[i.dataset.f] = i.value; });
+    d.posted = {};
+    el.querySelectorAll('[data-p]').forEach(function (i) { d.posted[i.dataset.p] = i.checked; });
+    return d;
+  }
+  /* Salva sem redesenhar a lista, para não perder o que está sendo digitado em outro cartão. */
+  async function save(el) {
+    var v = await api('PUT', '/' + el.dataset.id, formData(el));
+    all = all.map(function (x) { return x.id === v.id ? v : x; });
+    el.querySelector('summary').firstChild.textContent = v.title || v.name || 'Sem título';
+    return v;
+  }
+
+  $('list').addEventListener('change', function (e) {
+    var el = e.target.closest('.vd'); if (el) save(el).catch(fail);
+  });
+  $('list').addEventListener('click', async function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    var el = b.closest('.vd'); openId = el.dataset.id;
+    try {
+      if (b.dataset.t !== undefined) { el.querySelector('[data-f=title]').value = b.dataset.t; await save(el); return; }
+      var v = await save(el), a = b.dataset.a;
+      if (a === 'save') toast('Salvo.');
+      if (a === 'copy') { await navigator.clipboard.writeText(caption(v)); toast('Legenda copiada.'); }
+      if (a === 'share' && N()) { N().copy(caption(v)); if (!N().share(v.uri, caption(v))) toast('Não consegui abrir o compartilhamento.'); }
+      if (a === 'play' && N() && !N().open(v.uri)) toast('Não encontrei o arquivo. Ele foi apagado?');
+      if (a === 'del' && confirm('Apagar este registro?')) {
+        if (v.uri && N() && confirm('Apagar também o arquivo de vídeo do celular?')) N().deleteFile(v.uri);
+        await api('DELETE', '/' + v.id); openId = null; await load();
+      }
+    } catch (x) { fail(x); }
+  });
+  $('q').addEventListener('input', render);
+  $('add').onclick = async function () {
+    try { var v = await api('POST', '', { name: 'Novo registro', title: 'Novo registro' }); openId = v.id; $('q').value = ''; await load(); } catch (e) { fail(e); }
+  };
+  $('exp').onclick = function () {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(all, null, 1)], { type: 'application/json' }));
+    a.download = 'animae-videos.json'; a.click();
+  };
+  window.reloadVideos = function () { load().catch(fail); };
+  window.reloadVideos();
+})();

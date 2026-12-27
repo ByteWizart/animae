@@ -3,3 +3,8 @@
 dados.json
 dados.json.tmp
 node_modules/
+android/.gradle/
+android/build/
+android/app/build/
+android/app/.cxx/
+android/app/libnode/

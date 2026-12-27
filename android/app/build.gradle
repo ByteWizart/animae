@@ -1,0 +1,38 @@
+plugins { id 'com.android.application' }
+
+// Copia o servidor do Animaê (raiz do repositório) para dentro do APK. Rode antes "npm ci --omit=dev" na raiz.
+def nodeAssets = layout.buildDirectory.dir('nodeAssets')
+def copyNode = tasks.register('copyNodeProject', Sync) {
+    into nodeAssets.map { it.dir('nodejs-project') }
+    from(rootProject.projectDir.parentFile) {
+        include 'server.js', 'package.json', 'app/**', 'server/**', 'public/**', 'admin/**', 'database/**', 'node_modules/**'
+    }
+}
+
+android {
+    namespace 'br.com.animae'
+    compileSdk 34
+    ndkVersion '26.1.10909125'
+    defaultConfig {
+        applicationId 'br.com.animae'
+        minSdk 29
+        targetSdk 34
+        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int)
+        versionName "1.0.${System.getenv('GITHUB_RUN_NUMBER') ?: '0'}"
+        ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
+        externalNativeBuild { cmake { arguments '-DANDROID_STL=c++_shared' } }
+    }
+    // Chave fixa (de teste) para uma versão nova instalar por cima da antiga sem apagar os dados.
+    signingConfigs { fixa { storeFile file('../animae.keystore'); storePassword 'animae123'; keyAlias 'animae'; keyPassword 'animae123' } }
+    buildTypes { release { signingConfig signingConfigs.fixa; minifyEnabled false } }
+    externalNativeBuild { cmake { path 'src/main/cpp/CMakeLists.txt' } }
+    sourceSets { main {
+        jniLibs.srcDirs = ['libnode/bin']
+        assets.srcDirs = [nodeAssets.get().asFile]
+    } }
+    packagingOptions { jniLibs { useLegacyPackaging true; pickFirsts += ['**/libnode.so', '**/libc++_shared.so'] } }
+    lint { checkReleaseBuilds false }
+    // o padrão do Android ignora pastas que começam com "_", comuns em node_modules
+    androidResources { ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:!CVS:!thumbs.db:!picasa.ini:!*~' }
+}
+preBuild.dependsOn copyNode

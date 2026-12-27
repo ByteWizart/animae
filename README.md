@@ -354,3 +354,15 @@ O projeto roda como função (`api/index.js` + `vercel.json`). Na Vercel o disco
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_KEY` | Guardam configurações e créditos (sem isso, tudo se perde a cada reinício) |
 
 Depois de salvar as variáveis, faça um novo deploy (Redeploy).
+
+## App Android
+
+A pasta `android/` transforma o projeto num app (Android 10 ou mais novo). O servidor roda dentro do celular, com três abas:
+
+- **Criar**: o gerador. O vídeo pronto vai para Filmes/Animae.
+- **Meus vídeos**: título, descrição, hashtags, anotações e onde já foi postado; copiar legenda e compartilhar.
+- **ADM**: o painel administrativo, sem pedir senha. Cole a chave de IA em *Provedores de IA*.
+
+O APK é compilado pelo GitHub Actions (`.github/workflows/android.yml`) e publicado em **Releases**.
+A chave de assinatura em `android/animae.keystore` é de teste e fica no repositório: não use para publicar na Play Store.
+Desinstalar o app apaga os dados de "Meus vídeos" e as chaves (use *Exportar dados* antes); os vídeos em Filmes/Animae ficam.
