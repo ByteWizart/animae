@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="background">#151126</color>
+    <color name="surface">#211B38</color>
+    <color name="text">#F4F1FF</color>
+    <color name="muted">#ACA4C9</color>
+    <color name="accent">#A991FF</color>
+    <color name="pill">#3A2F66</color>
+    <bool name="light_bars">false</bool>
+</resources>

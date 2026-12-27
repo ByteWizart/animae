@@ -4,6 +4,8 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -19,7 +21,9 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -34,6 +38,9 @@ public class MainActivity extends Activity {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final WebView[] views = new WebView[3];
     private final TextView[] tabs = new TextView[3];
+    private final ImageView[] icons = new ImageView[3];
+    private static final int[] ICONS = {R.drawable.tab_create, R.drawable.tab_videos, R.drawable.tab_admin};
+    private View splash;
     private final boolean[] loaded = new boolean[3];
     private TextView status;
     private ValueCallback<Uri[]> fileCallback;
@@ -55,23 +62,46 @@ public class MainActivity extends Activity {
             views[i].setVisibility(i == 0 ? View.VISIBLE : View.GONE);
             content.addView(views[i]);
         }
+        LinearLayout loading = new LinearLayout(this);
+        loading.setOrientation(LinearLayout.VERTICAL);
+        loading.setGravity(Gravity.CENTER);
+        loading.setBackgroundColor(getColor(R.color.background));
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.drawable.icon);
+        loading.addView(logo, new LinearLayout.LayoutParams(dp(96), dp(96)));
         status = new TextView(this);
         status.setText("Ligando o Animaê…");
         status.setGravity(Gravity.CENTER);
         status.setTextSize(16);
-        content.addView(status);
+        status.setTextColor(getColor(R.color.muted));
+        status.setPadding(dp(24), dp(20), dp(24), dp(12));
+        loading.addView(status);
+        loading.addView(new ProgressBar(this));
+        splash = loading;
+        content.addView(splash);
         root.addView(content, new LinearLayout.LayoutParams(-1, 0, 1));
 
         LinearLayout bar = new LinearLayout(this);
-        bar.setBackgroundColor(Color.parseColor("#14121d"));
+        bar.setBackgroundColor(getColor(R.color.surface));
+        bar.setPadding(0, dp(8), 0, dp(8));
         for (int i = 0; i < 3; i++) {
             final int index = i;
+            LinearLayout item = new LinearLayout(this);
+            item.setOrientation(LinearLayout.VERTICAL);
+            item.setGravity(Gravity.CENTER_HORIZONTAL);
+            item.setContentDescription(NAMES[i]);
+            icons[i] = new ImageView(this);
+            icons[i].setImageResource(ICONS[i]);
+            icons[i].setPadding(dp(20), dp(4), dp(20), dp(4));
+            item.addView(icons[i], new LinearLayout.LayoutParams(dp(64), dp(32)));
             tabs[i] = new TextView(this);
             tabs[i].setText(NAMES[i]);
+            tabs[i].setTextSize(12);
             tabs[i].setGravity(Gravity.CENTER);
-            tabs[i].setTextSize(14);
-            tabs[i].setOnClickListener(v -> select(index));
-            bar.addView(tabs[i], new LinearLayout.LayoutParams(0, (int) (56 * getResources().getDisplayMetrics().density), 1));
+            tabs[i].setPadding(0, dp(4), 0, 0);
+            item.addView(tabs[i]);
+            item.setOnClickListener(v -> select(index));
+            bar.addView(item, new LinearLayout.LayoutParams(0, -2, 1));
         }
         root.addView(bar);
         setContentView(root);
@@ -82,6 +112,7 @@ public class MainActivity extends Activity {
     @SuppressLint("SetJavaScriptEnabled")
     private WebView createWebView(Bridge bridge) {
         WebView w = new WebView(this);
+        w.setBackgroundColor(getColor(R.color.background));
         WebSettings s = w.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -134,7 +165,7 @@ public class MainActivity extends Activity {
                     if (code == 200) {
                         main.post(() -> {
                             ready = true;
-                            status.setVisibility(View.GONE);
+                            splash.setVisibility(View.GONE);
                             show(current);
                         });
                         return;
@@ -173,7 +204,20 @@ public class MainActivity extends Activity {
     }
 
     private void paintTabs() {
-        for (int i = 0; i < 3; i++) tabs[i].setTextColor(Color.parseColor(i == current ? "#b7a5ff" : "#9d99b6"));
+        for (int i = 0; i < 3; i++) {
+            boolean on = i == current;
+            tabs[i].setTextColor(getColor(on ? R.color.text : R.color.muted));
+            tabs[i].setTypeface(null, on ? Typeface.BOLD : Typeface.NORMAL);
+            icons[i].setColorFilter(getColor(on ? R.color.accent : R.color.muted));
+            GradientDrawable pill = new GradientDrawable();
+            pill.setCornerRadius(dp(16));
+            pill.setColor(on ? getColor(R.color.pill) : Color.TRANSPARENT);
+            icons[i].setBackground(pill);
+        }
+    }
+
+    private int dp(int value) {
+        return (int) (value * getResources().getDisplayMetrics().density);
     }
 
     void setBusy(boolean value) {

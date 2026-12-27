@@ -1,0 +1,83 @@
+/* Visual do aplicativo (só carrega no app Android; o site na web não muda).
+   Papel lilás, tinta ameixa, violeta para agir, rosa para gravar. Alvos de toque de 48px. */
+:root[data-theme=light]{--bg:#f3f1fb;--panel:#fff;--panel2:#e9e5f8;--line:#e2ddf2;--line2:#cbc4e6;--text:#1b1530;--muted:#625b7d;--accent:#5e38e8;--accent-ink:#fff;--mesh:none;--shadow:none;--glow:none;--rec:#d81b66}
+:root[data-theme=dark]{--bg:#151126;--panel:#211b38;--panel2:#2c2548;--line:#332b52;--line2:#4a4070;--text:#f4f1ff;--muted:#aca4c9;--accent:#a991ff;--accent-ink:#17102e;--mesh:none;--shadow:none;--glow:none;--rec:#ff5c9b}
+html{-webkit-tap-highlight-color:transparent}
+body.page{background:var(--bg);padding:0 16px 32px;font-size:16px}
+.page .topnav{position:static;margin:0 -16px 12px;padding:14px 16px 6px;background:none;border:0;backdrop-filter:none;-webkit-backdrop-filter:none}
+.page .topnav .brand{font-size:22px;gap:10px;letter-spacing:-.5px;pointer-events:none}
+.page .topnav .nl,.page .themebtn,.page .sup-fab,.sup-fab,.sup-panel,.guia,.page footer{display:none!important}
+
+/* controles */
+.page button,.page .btn{min-height:48px;border-radius:14px;font-size:15px}
+.page button.sm,.page .btn.sm{min-height:40px;border-radius:12px;font-size:14px}
+.page button.sec,.page .btn.sec{background:var(--panel2);color:var(--text);border-color:transparent;box-shadow:none}
+.page button.go{background:var(--accent);color:var(--accent-ink);box-shadow:none}
+.page input[type=text],.page input[type=password],.page input[type=email],.page input[type=number],.page input[type=url],.page select,.page textarea{font-size:16px!important;min-height:48px;border-radius:14px}
+.page input[type=checkbox],.page input[type=radio]{width:20px;height:20px}
+.page h1{font-size:26px;letter-spacing:-.6px}
+
+/* ---------- gerador: um passo por tela ---------- */
+.steps{position:sticky;top:0;z-index:30;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 -16px 14px;padding:8px 16px 10px;background:var(--bg)}
+.page .steps button{min-height:44px;background:none;color:var(--muted);box-shadow:none;border:0;border-bottom:4px solid var(--line2);border-radius:0;padding:4px 0 8px;font-weight:700;justify-content:center}
+.page .steps button:hover{filter:none;transform:none}
+.page .steps button[aria-selected=true]{color:var(--text);border-bottom-color:var(--accent)}
+.page .app{display:flex;flex-direction:column;gap:14px}
+.page .app>.col{width:100%}
+.page .top{justify-content:flex-end;margin:0}
+.page .top>div:first-child{display:none}
+.page .step{background:none;border:0;border-radius:0;padding:0;gap:14px}
+.page .sh{display:none}
+.page #s2 .sh{display:flex;justify-content:flex-end}
+.page #s2 .sh .n,.page #s2 .sh h2{display:none}
+.page[data-step="1"] :is(#s2,#s3,#stage,#advanced),
+.page[data-step="2"] :is(#s1,#s3,#stage,#libp,#draftbar),
+.page[data-step="3"] :is(#s1,#s2,#libp,#advanced,#draftbar){display:none!important}
+.page .stage{position:static;width:100%;max-width:none;margin:0}
+.page .phone{width:min(100%,calc(52vh * 9 / 16 + 16px));margin:0 auto}
+.page .app.land .phone{width:100%}
+.page #prevlbl{display:none}
+.page textarea#idea{min-height:150px}
+.page textarea#script{min-height:260px}
+.page #s1>.row,.page #voz>.row{flex-direction:column;align-items:stretch}
+.page #s1 .fld select,.page #voz select{width:100%}
+.page #voz .fld.grow{flex:none}
+.page .seg{display:flex}
+.page .seg button{flex:1;justify-content:center}
+.page button.go.push,.page #s1 button.go{width:100%;margin:0;min-height:56px;font-size:17px}
+.page #s3>.row.start{display:grid;grid-template-columns:1fr 1fr}
+.page #s3 #gen{grid-column:1/-1;order:-1;background:var(--rec);color:#fff}
+.page .next{width:100%}
+.page .tpls{margin:0 -16px;padding:2px 16px 6px;scrollbar-width:none}
+.page .tpls button{border-radius:99px;min-height:40px}
+.page details.box{background:var(--panel);border:0}
+
+/* ---------- painel ADM ---------- */
+.page .shell{max-width:100%}
+.page .adm{gap:8px}
+.page .adm .sidebar{position:sticky;top:0;z-index:30;background:var(--bg);margin:0 -16px;padding:8px 16px}
+.page .adm .tabs{background:none;border:0;padding:0;gap:8px;border-radius:0;scrollbar-width:none}
+.page .adm .tabs button{flex:none;border-radius:99px;background:var(--panel2);box-shadow:none}
+.page .adm .tabs button[aria-selected=true]{background:var(--accent);color:var(--accent-ink)}
+.page .adm .tabs button[aria-selected=true] svg{stroke:currentColor}
+.page .adm .card{border:0;border-radius:18px;box-shadow:none}
+.page .adm .main{min-width:0}
+.page .adm table{display:block;overflow-x:auto}
+
+/* ---------- meus vídeos ---------- */
+.page .wrap{gap:12px}
+.page .wrap h1{margin:14px 0 0}
+.page .vd{border:0;border-radius:18px;padding:12px}
+.page .vd>summary{display:grid;grid-template-columns:54px minmax(0,1fr);gap:12px;align-items:center;list-style:none}
+.page .vd>summary::-webkit-details-marker{display:none}
+.page .vd>summary .thumb{width:54px;height:88px;border-radius:12px;background:linear-gradient(160deg,#6c45f5,#ff4f93 70%,#ffc23d);position:relative}
+.page .vd>summary .thumb::after{content:"";position:absolute;left:21px;top:35px;border-left:15px solid #fff;border-top:9px solid transparent;border-bottom:9px solid transparent}
+.page .vd>summary b{display:block;line-height:1.3}
+.page .vd>summary small{font-size:13px;margin-top:4px}
+.page .vd>summary .tg{color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.page .vd .in>.row>[data-a=save]{flex:1 1 100%;background:var(--accent);color:var(--accent-ink)}
+.page .vd .in>.row>[data-a]{flex:1 1 40%}
+/* sem créditos nem cupom, o cabeçalho antigo não ocupa espaço */
+.page .top:not(:has(#cred:not([hidden]),#cupbtn:not([hidden]))){display:none}
+.page .topnav{margin-bottom:4px}
+.page[data-step="1"] textarea#idea{min-height:120px}

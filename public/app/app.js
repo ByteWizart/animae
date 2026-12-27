@@ -1,9 +1,31 @@
 /* Só é carregado dentro do app Android: liga o gerador e o painel ao celular (salvar arquivos, copiar, compartilhar). */
 (function () {
   var N = window.AnimaeNative || null;
-  var css = document.createElement('style');
-  css.textContent = '.topnav .brand~.nl:not(#tourlink){display:none}';
-  document.head.appendChild(css);
+
+  /* ---------- gerador em três telas: Ideia, Voz, Vídeo ---------- */
+  var goStep = function () {};
+  var main = document.querySelector('main.app');
+  if (main && document.getElementById('s3')) {
+    var bar = document.createElement('nav');
+    bar.className = 'steps'; bar.setAttribute('role', 'tablist');
+    bar.innerHTML = ['Ideia', 'Voz', 'Vídeo'].map(function (t, i) { return '<button type="button" role="tab" data-s="' + (i + 1) + '">' + t + '</button>'; }).join('');
+    main.parentNode.insertBefore(bar, main);
+    goStep = function (n) {
+      var g = document.getElementById('gen');
+      if (g && g.disabled && n !== 3) return; // gravando ou na prévia: a tela do vídeo precisa ficar visível
+      document.body.dataset.step = n;
+      bar.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.s === String(n)); });
+      window.scrollTo(0, 0);
+    };
+    bar.onclick = function (e) { var b = e.target.closest('button'); if (b) goStep(+b.dataset.s); };
+    [['s1', 2, 'Continuar para a voz'], ['s2', 3, 'Continuar para o vídeo']].forEach(function (x) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'sec next'; b.textContent = x[2];
+      b.onclick = function () { goStep(x[1]); };
+      document.getElementById(x[0]).appendChild(b);
+    });
+    goStep(1);
+  }
 
   function toast(t) {
     var d = document.createElement('div');
@@ -54,6 +76,7 @@
     toast: toast,
     saveBlob: saveBlob,
     publish: function (title, pub) {
+      goStep(2); // o roteiro acabou de ser escrito
       if (!title || !pub) return;
       var all = pubs(); delete all[title]; all[title] = pub;
       Object.keys(all).slice(0, -50).forEach(function (k) { delete all[k]; });

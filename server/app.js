@@ -6,14 +6,14 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const TOKEN = process.env.APP_TOKEN || '';
 const on = TOKEN.length >= 16;
 const PUB = path.join(__dirname, '..', 'public', 'app');
-const FILES = { '/videos': ['videos.html', 'text/html'], '/app/app.js': ['app.js', 'text/javascript'], '/app/videos.js': ['videos.js', 'text/javascript'] };
+const FILES = { '/videos': ['videos.html', 'text/html'], '/app/app.js': ['app.js', 'text/javascript'], '/app/app.css': ['app.css', 'text/css'], '/app/videos.js': ['videos.js', 'text/javascript'] };
 
 const sha = v => crypto.createHash('sha256').update(String(v)).digest();
 function allowed(req) {
   const m = /(?:^|;\s*)appk=([^;]+)/.exec(req.headers.cookie || '');
   return on && !!m && crypto.timingSafeEqual(sha(m[1]), sha(TOKEN));
 }
-const inject = html => on ? html.replace(/<\/body>(?![\s\S]*<\/body>)/i, '<script src="/app/app.js"></script></body>') : html;
+const inject = html => on ? html.replace('</head>', '<link rel="stylesheet" href="/app/app.css"></head>').replace(/<\/body>(?![\s\S]*<\/body>)/i, '<script src="/app/app.js"></script></body>') : html;
 
 const text = (v, max) => String(v == null ? '' : v).slice(0, max);
 const num = (v, max) => Math.max(0, Math.min(max, +v || 0));

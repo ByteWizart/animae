@@ -92,7 +92,8 @@ async function synth({ text, voice, rate, pitch }) {
     } catch (e) { lastErr = e; } finally { try { tts.close(); } catch {} }
   }
   console.warn('TTS falhou:', lastErr && lastErr.message);
-  throw { code: 502, msg: 'Não consegui gerar a voz agora (serviço de voz indisponível ou sem acesso à internet). Tente de novo em instantes.' };
+  const why = process.env.APP_TOKEN && lastErr && lastErr.message ? ' Detalhe: ' + String(lastErr.message).slice(0, 160) : ''; // no app, quem vê é o dono: mostra a causa
+  throw { code: 502, msg: 'Não consegui gerar a voz agora (serviço de voz indisponível ou sem acesso à internet). Tente de novo em instantes.' + why };
 }
 
 // Lista de vozes: tenta a lista ao vivo (pt, en, es), com cache de 6 h; senão usa a de reserva.

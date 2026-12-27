@@ -19,7 +19,7 @@
     var chk = function (k, l) { return '<label class="chk"><input type="checkbox" data-p="' + k + '"' + (p[k] ? ' checked' : '') + '>' + l + '</label>'; };
     var done = ['tiktok', 'youtube', 'instagram'].filter(function (k) { return p[k]; });
     var info = [new Date(v.at).toLocaleDateString('pt-BR'), v.duration ? Math.round(v.duration) + ' s' : '', done.length ? 'postado: ' + done.join(', ') : 'não postado'].filter(Boolean).join(' · ');
-    return '<details class="vd" data-id="' + v.id + '"' + (v.id === openId ? ' open' : '') + '><summary>' + esc(v.title || v.name || 'Sem título') + '<small>' + esc(info) + '</small></summary><div class="in">' +
+    return '<details class="vd" data-id="' + v.id + '"' + (v.id === openId ? ' open' : '') + '><summary><span class="thumb" aria-hidden="true"></span><span><b>' + esc(v.title || v.name || 'Sem título') + '</b><small>' + esc(info) + '</small><small class="tg">' + esc((v.hashtags || []).join(' ')) + '</small></span></summary><div class="in">' +
       '<label>Título<input type="text" data-f="title" maxlength="200" value="' + esc(v.title) + '"></label>' +
       (v.titles && v.titles.length > 1 ? '<div class="row">' + v.titles.map(function (t) { return '<button type="button" class="sec sm" data-t="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') + '</div>' : '') +
       '<label>Descrição<textarea data-f="description">' + esc(v.description) + '</textarea></label>' +
@@ -53,7 +53,7 @@
   async function save(el) {
     var v = await api('PUT', '/' + el.dataset.id, formData(el));
     all = all.map(function (x) { return x.id === v.id ? v : x; });
-    el.querySelector('summary').firstChild.textContent = v.title || v.name || 'Sem título';
+    el.querySelector('summary b').textContent = v.title || v.name || 'Sem título';
     return v;
   }
 

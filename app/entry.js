@@ -8,6 +8,8 @@ if (typeof Intl === 'undefined') {
         : two(d.getHours()) + ':' + two(d.getMinutes()) + ':' + two(d.getSeconds()); } };
   } };
 }
+// Node 18 não tem o "crypto" global que a biblioteca de voz (msedge-tts) usa.
+if (!globalThis.crypto) globalThis.crypto = require('crypto').webcrypto;
 const fs = require('fs'), path = require('path'), util = require('util');
 const log = path.join(process.env.DATA_DIR, 'servidor.log');
 try { fs.mkdirSync(process.env.DATA_DIR, { recursive: true }); fs.writeFileSync(log, ''); } catch {}
