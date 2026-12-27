@@ -14,6 +14,27 @@
   function fail(e) { toast(e.message); }
   var caption = function (v) { return [v.title, v.description, (v.hashtags || []).join(' ')].filter(Boolean).join('\n\n'); };
 
+  /* Vídeos gravados por versões antigas saíram com a duração zerada: conserta antes de abrir ou compartilhar. */
+  async function repair(v) {
+    if (v.fixed || !v.uri || !N() || !N().readChunk) return v;
+    toast('Preparando o vídeo…');
+    var parts = [];
+    for (var at = 0; ; at += 393216) {
+      var b64 = N().readChunk(v.uri, at, 393216);
+      if (b64 === null) throw new Error('Não encontrei o arquivo. Gere o vídeo de novo.');
+      if (!b64) break;
+      parts.push(Uint8Array.from(atob(b64), function (c) { return c.charCodeAt(0); }));
+    }
+    var ext = v.format || 'mp4';
+    var blob = await AnimaeApp.fixVideo(new Blob(parts, { type: 'video/' + ext }), ext);
+    var uri = await AnimaeApp.saveBlob(blob, 'corrigido-' + (v.file || v.id + '.' + ext));
+    if (!uri) throw new Error('Não consegui salvar o vídeo corrigido.');
+    var saved = await api('PUT', '/' + v.id, { uri: uri, bytes: blob.size, fixed: true });
+    N().deleteFile(v.uri);
+    all = all.map(function (x) { return x.id === saved.id ? saved : x; });
+    return saved;
+  }
+
   function card(v) {
     var p = v.posted || {};
     var chk = function (k, l) { return '<label class="chk"><input type="checkbox" data-p="' + k + '"' + (p[k] ? ' checked' : '') + '>' + l + '</label>'; };
@@ -67,6 +88,7 @@
       if (b.dataset.t !== undefined) { el.querySelector('[data-f=title]').value = b.dataset.t; await save(el); return; }
       var v = await save(el), a = b.dataset.a;
       if (a === 'save') toast('Salvo.');
+      if (a === 'share' || a === 'play') v = await repair(v);
       if (a === 'copy') { await navigator.clipboard.writeText(caption(v)); toast('Legenda copiada.'); }
       if (a === 'share' && N()) { N().copy(caption(v)); if (!N().share(v.uri, caption(v))) toast('Não consegui abrir o compartilhamento.'); }
       if (a === 'play' && N() && !N().open(v.uri)) toast('Não encontrei o arquivo. Ele foi apagado?');

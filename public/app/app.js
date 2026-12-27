@@ -50,6 +50,18 @@
     return N.endFile(id, true);
   }
 
+  /* O gravador do Android escreve o vídeo em pedaços e marca a duração total como zero: o YouTube lê só o começo.
+     Reescreve o arquivo como um MP4/WebM comum (copia o áudio e a imagem, sem recomprimir). */
+  async function fixVideo(blob, ext) {
+    var M = window.Mediabunny;
+    var input = new M.Input({ formats: M.ALL_FORMATS, source: new M.BlobSource(blob) });
+    var output = new M.Output({ format: ext === 'mp4' ? new M.Mp4OutputFormat({ fastStart: 'in-memory' }) : new M.WebMOutputFormat(), target: new M.BufferTarget() });
+    var job = await M.Conversion.init({ input: input, output: output });
+    if (!job.isValid || job.discardedTracks.length) throw new Error('não deu para reorganizar o vídeo');
+    await job.execute();
+    return new Blob([output.target.buffer], { type: ext === 'mp4' ? 'video/mp4' : 'video/webm' });
+  }
+
   /* O WebView ignora <a download> com blob: intercepta os downloads e salva em Downloads/Animae. */
   function download(a) {
     if (!a.hasAttribute('download') || !/^(blob|data):/.test(a.href)) return false;
@@ -75,6 +87,7 @@
   window.AnimaeApp = {
     toast: toast,
     saveBlob: saveBlob,
+    fixVideo: fixVideo,
     publish: function (title, pub) {
       goStep(2); // o roteiro acabou de ser escrito
       if (!title || !pub) return;
@@ -86,14 +99,16 @@
       var p = pubs()[info.name] || {};
       var slug = String(info.name || 'video').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'video';
       var file = slug + '-' + Date.now() + '.' + ext;
+      var fixed = false;
+      try { blob = await fixVideo(blob, ext); fixed = true; } catch (e) { console.error(e); }
       try {
         var uri = await saveBlob(blob, file);
         var r = await fetch('/api/app/videos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({}, info, {
           title: (p.titles && p.titles[0]) || info.name, titles: p.titles || [], description: p.description || '', hashtags: p.hashtags || [],
-          thumb: p.thumb || '', facts: p.facts || '', uri: uri, file: file, format: ext, bytes: blob.size
+          thumb: p.thumb || '', facts: p.facts || '', uri: uri, file: file, format: ext, bytes: blob.size, fixed: fixed
         })) });
         if (!r.ok) throw new Error();
-        toast(uri || !N ? 'Vídeo salvo em "Meus vídeos".' : 'Dados salvos, mas o arquivo de vídeo falhou.');
+        toast(!uri && N ? 'Dados salvos, mas o arquivo de vídeo falhou.' : fixed ? 'Vídeo salvo em "Meus vídeos".' : 'Vídeo salvo, mas não consegui preparar o arquivo para o YouTube.');
       } catch (e) { toast('Não consegui salvar o vídeo.'); }
     }
   };

@@ -11,6 +11,7 @@ import android.provider.MediaStore;
 import android.util.Base64;
 import android.webkit.JavascriptInterface;
 
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.HashMap;
 import java.util.Locale;
@@ -79,6 +80,25 @@ public class Bridge {
         }
         delete(uri);
         return "";
+    }
+
+    /** Lê um pedaço de um vídeo salvo pelo app, em base64: "" no fim do arquivo, null se não deu para ler. */
+    @JavascriptInterface
+    public String readChunk(String uri, double offset, int length) {
+        try (InputStream in = activity.getContentResolver().openInputStream(Uri.parse(uri))) {
+            long left = (long) offset;
+            while (left > 0) {
+                long n = in.skip(left);
+                if (n <= 0) return "";
+                left -= n;
+            }
+            byte[] buf = new byte[length];
+            int total = 0;
+            for (int n; total < length && (n = in.read(buf, total, length - total)) > 0; ) total += n;
+            return Base64.encodeToString(buf, 0, total, Base64.NO_WRAP);
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     @JavascriptInterface
