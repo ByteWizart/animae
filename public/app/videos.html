@@ -14,12 +14,14 @@ body.page{padding:0 14px 32px}
 .vd input[type=text],.vd textarea,#q{width:100%;font-size:15px}
 .vd textarea{min-height:84px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:8px}
 .vd .chk{flex-direction:row;align-items:center;gap:6px}
 </style></head>
 <body class="page"><div class="wrap">
 <h1>Meus vídeos</h1>
 <input type="text" id="q" placeholder="Buscar por título ou hashtag" aria-label="Buscar">
 <div class="row"><button type="button" class="sec sm" id="add">Novo registro</button><button type="button" class="sec sm" id="exp">Exportar dados</button></div>
+<details class="vd"><summary>O que está funcionando</summary><div class="in" id="board"></div></details>
 <div id="list" class="wrap" aria-live="polite"></div>
 </div>
 <script src="/app/videos.js"></script>

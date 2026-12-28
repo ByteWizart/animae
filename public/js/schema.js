@@ -226,6 +226,7 @@
     L('pyramid', 'Pirâmide do Egito', 'y = chão. s≈520.'),
     L('crane', 'Guindaste de obra', 'y = chão; a carga balança sozinha. s≈640.'),
     L('icon', 'Ícone da biblioteca online', '"q":"rocket" (1–2 palavras em inglês) ou "id":"noto:rocket". Milhares de objetos coloridos; use quando nenhum objeto do catálogo servir. s≈260. Precisa do servidor com internet.'),
+    L('photo', 'Imagem do banco', 'Colocada pelo editor de vídeo: "src" da imagem e "s" = largura.'),
     L('emoji', 'Emoji', '"t":"😀".'),
     L('circle', 'Círculo', 'Forma simples.'),
     L('rect', 'Retângulo', 'Forma simples.'),

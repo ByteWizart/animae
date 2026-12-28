@@ -30,7 +30,7 @@ const STARTED = Date.now();
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.mjs': 'text/javascript', '.json': 'application/json; charset=utf-8', '.md': 'text/plain; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.sql': 'text/plain; charset=utf-8' };
 // Só estes arquivos são servidos pela web (lista permitida, sem diferenciar maiúsculas de minúsculas).
 // Tudo o mais (server.js, ai.js, dados, .dados/...) nunca sai daqui, mesmo em Windows e macOS.
-const PUBLIC_NAMES = ['home.html', 'index.html', 'docs.html', 'privacidade.html', 'termos.html', 'og.jpg', 'favicon.svg', 'css/ui.css', 'js/audio.js', 'js/auth.js', 'js/suporte.js', 'js/cupom.js', 'js/schema.js', 'js/guia.js', 'js/motor-extra.js', 'js/motor-extra2.js', 'js/personagens.js', 'js/cenarios.js', 'js/theme.js', 'exemplos/historia-teste.json', 'exemplos/historia-demo-v9.json', 'exemplos/historia-demo-16x9.json'];
+const PUBLIC_NAMES = ['home.html', 'index.html', 'docs.html', 'privacidade.html', 'termos.html', 'og.jpg', 'favicon.svg', 'css/ui.css', 'js/audio.js', 'js/auth.js', 'js/suporte.js', 'js/cupom.js', 'js/schema.js', 'js/guia.js', 'js/motor-extra.js', 'js/motor-extra2.js', 'js/personagens.js', 'js/cenarios.js', 'js/estudio.js', 'js/theme.js', 'exemplos/historia-teste.json', 'exemplos/historia-demo-v9.json', 'exemplos/historia-demo-16x9.json'];
 const PUB = path.join(dir, 'public'); // tudo o que é servido pela web fica em public/
 const PUBLIC_MAP = new Map(); // nome em minúsculas -> caminho real
 for (const n of PUBLIC_NAMES) PUBLIC_MAP.set(n, path.join(PUB, n));
@@ -38,8 +38,10 @@ PUBLIC_MAP.set('supabase-schema.sql', path.join(dir, 'database', 'supabase-schem
 try { for (const n of fs.readdirSync(path.join(PUB, 'looks'))) if (/^[a-z0-9-]+\.jpg$/i.test(n)) PUBLIC_MAP.set('looks/' + n.toLowerCase(), path.join(PUB, 'looks', n)); } catch {}
 
 /* ---------- dados ---------- */
+const MEDIA = require('./server/media.js');
 const DEFAULTS = () => ({
   version: 1,
+  media: {}, // chaves do Pexels e do Pixabay
   settings: {
     look: 'cartoon', res: '720', fps: '30', historyLimit: 200,
     aspects: ['9:16', '16:9'], aspectDefault: '9:16', // formatos de tela liberados no gerador (o admin escolhe) e o formato que abre selecionado
@@ -74,6 +76,7 @@ const decS = v => {
 function mapSecrets(d, f) {
   if (!d || typeof d !== 'object') return d;
   const pv = d.ai && d.ai.providers; if (pv && typeof pv === 'object') for (const v of Object.values(pv)) if (v && typeof v === 'object' && v.key) v.key = f(v.key);
+  if (d.media) for (const k of ['pexels', 'pixabay']) if (d.media[k]) d.media[k] = f(d.media[k]);
   if (d.supabase && d.supabase.serviceKey) d.supabase.serviceKey = f(d.supabase.serviceKey);
   if (d.auth && d.auth.totp && d.auth.totp.secret) d.auth.totp.secret = f(d.auth.totp.secret);
   return d;
@@ -831,6 +834,31 @@ async function api(req, res, p) {
       return res.end(svg);
     }
 
+    // Banco de imagens. Buscar fotos, enviar e apagar é só do administrador (no app, o dono do celular).
+    if (p.startsWith('/api/media/') || p === '/api/admin/media') {
+      const lib = MEDIA.store(DATA_DIR), keys = db.media || (db.media = {}), qs = new URL(req.url, 'http://x').searchParams;
+      const image = x => { res.writeHead(200, { 'Content-Type': MEDIA.MIME[x.ext], 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff' }); res.end(x.buf); };
+      if (p.startsWith('/api/media/file/') && m === 'GET') { const x = lib.file(p.slice(16)); return x ? image(x) : send(res, 404, { error: 'Imagem não encontrada.' }); }
+      if (p === '/api/media/status' && m === 'GET') return send(res, 200, { admin: isAdmin(req), pexels: !!keys.pexels, pixabay: !!keys.pixabay });
+      if (!isAdmin(req)) return send(res, 401, { error: 'Só o administrador pode usar o banco de imagens.' });
+      if (p === '/api/admin/media' && m === 'PUT') {
+        const b = await body(req, 2e3);
+        for (const k of ['pexels', 'pixabay']) if (typeof b[k] === 'string' && b[k].trim()) keys[k] = b[k].trim().slice(0, 200);
+        save(); return send(res, 200, { pexels: !!keys.pexels, pixabay: !!keys.pixabay });
+      }
+      if (p === '/api/media/search' && m === 'GET') {
+        const q = str(qs.get('q'), 60);
+        if (q.length < 2) return send(res, 400, { error: 'Escreva o que procurar.' });
+        return send(res, 200, { results: await MEDIA.search(str(qs.get('src'), 12), q, keys) });
+      }
+      if (p === '/api/media/preview' && m === 'GET') return image(await MEDIA.preview(str(qs.get('t'), 40)));
+      if (p === '/api/media/library' && m === 'GET') return send(res, 200, { items: lib.list() });
+      if (p === '/api/media/save' && m === 'POST') return send(res, 200, await lib.save(str((await body(req, 2e3)).token, 40)));
+      if (p === '/api/media/upload' && m === 'POST') return send(res, 200, lib.upload(await body(req, 12e6)));
+      if (p === '/api/media/delete' && m === 'POST') { lib.remove(str((await body(req, 2e3)).name, 60)); return send(res, 200, { ok: true }); }
+      return send(res, 404, { error: 'Rota não encontrada.' });
+    }
+
     // Voz com IA (TTS): texto -> MP3. Sem chave de API; limite por IP e poucas gerações ao mesmo tempo.
     if (p === '/api/tts/status' && m === 'GET') { const t = ttsInfo(); return send(res, 200, { available: t.installed && t.enabled, installed: t.installed, maxChars: t.maxChars, voice: t.voice, perHour: t.perHour }); }
     if (p === '/api/tts/voices' && m === 'GET') return send(res, 200, { voices: await TTS.voices(), default: db.tts.voice });
@@ -857,7 +885,7 @@ async function api(req, res, p) {
       } catch (e) { if (gt) gRefund('tts'); throw e; } finally { if (busy) ttsBusy--; if (!done) { refund(); if (cr) cr.refund(); } }
     }
     const aiOp = p.startsWith('/api/ai/') ? p.slice(8) : '';
-    if (m === 'POST' && ['generate', 'refine', 'ideas', 'review', 'translate', 'fit'].includes(aiOp)) {
+    if (m === 'POST' && ['generate', 'refine', 'ideas', 'review', 'translate', 'fit', 'hooks', 'scene'].includes(aiOp)) {
       const lg = await needLogin(req, res); if (!lg) return;
       await cfgDbLoad();
       const i = aiInfo();
@@ -868,7 +896,7 @@ async function api(req, res, p) {
       if (!refund) return send(res, 429, { error: `Limite de ${db.ai.perHour} usos da IA por hora atingido. Tente mais tarde.` });
       let counted = false;
       try {
-      const b = await body(req, aiOp === 'generate' || aiOp === 'ideas' ? 2e4 : 5e5);
+      const b = await body(req, aiOp === 'generate' || aiOp === 'ideas' || aiOp === 'hooks' ? 2e4 : 5e5);
       const llm = { chain: aiChain() }, common = { llm, maxTokens: db.ai.maxTokens, extra: db.ai.extra || '', tpm: llm.chain[0].tpm };
       const opt = { aspect: aspectFor(b.aspect === '16:9' ? '16:9' : '9:16'), seconds: +b.seconds, look: SCHEMA.SET.look.has(b.look) ? b.look : '', format: str(b.format, 20), tone: str(b.tone, 20), lang: str(b.lang, 8), music: str(b.music, 20), cast: +b.cast, wps: +b.wps };
       const storyOk = v => v && typeof v === 'object' && Array.isArray(v.scenes) && v.scenes.length > 0 && v.scenes.length <= 40;
@@ -876,7 +904,11 @@ async function api(req, res, p) {
       if (aiOp === 'generate') {
         const idea = str(b.idea, 6000);
         if (idea.length < 8) return send(res, 400, { error: 'Descreva melhor a ideia do vídeo (pelo menos uma frase).' });
-        job = () => AI.generate({ ...common, ...opt, idea });
+        job = () => AI.generate({ ...common, ...opt, idea, hook: str(b.hook, 500) });
+      } else if (aiOp === 'hooks') {
+        const idea = str(b.idea, 6000);
+        if (idea.length < 8) return send(res, 400, { error: 'Descreva melhor a ideia do vídeo (pelo menos uma frase).' });
+        job = () => AI.hooks({ llm, idea, lang: opt.lang, tone: opt.tone, format: opt.format, best: (Array.isArray(b.best) ? b.best : []).slice(0, 3).map(x => str(x, 200)) });
       } else if (aiOp === 'ideas') {
         job = () => AI.ideas({ llm, topic: str(b.topic, 300), count: +b.count, format: opt.format, tone: opt.tone, seconds: opt.seconds });
       } else {
@@ -887,11 +919,15 @@ async function api(req, res, p) {
           const instruction = str(b.instruction, 1200);
           if (instruction.length < 5) return send(res, 400, { error: 'Diga o que você quer mudar.' });
           job = () => AI.refine({ ...common, ...opt, story: b.story, script, instruction });
+        } else if (aiOp === 'scene') {
+          const index = Math.floor(+b.index), instruction = str(b.instruction, 600);
+          if (!b.story.scenes[index]) return send(res, 400, { error: 'Escolha a cena.' });
+          job = () => AI.scene({ ...common, ...opt, story: b.story, script, index, instruction });
         } else if (aiOp === 'review') job = () => AI.review({ llm, story: b.story, script, tpm: common.tpm });
         else if (aiOp === 'fit') job = () => AI.fit({ ...common, story: b.story, script, want: +b.want, seconds: +b.seconds });
         else job = () => AI.translate({ ...common, story: b.story, script, lang: str(b.lang, 8) });
       }
-      const cw = credWho(req, lg), cr = aiOp === 'fit' ? { ok: true, refund() {} } : CR.charge(cw.key, cw.name, aiOp); // gasta o crédito ANTES de chamar a IA (o ajuste fino não cobra)
+      const cw = credWho(req, lg), cr = aiOp === 'fit' ? { ok: true, refund() {} } : CR.charge(cw.key, cw.name, aiOp === 'hooks' ? 'ideas' : aiOp === 'scene' ? 'refine' : aiOp); // gasta o crédito ANTES de chamar a IA (o ajuste fino não cobra)
       if (!cr.ok) return noCredit(res, cr);
       const ga = !lg.user && aiOp !== 'fit'; if (ga && !gTake('ai')) { cr.refund(); return send(res, 429, { error: 'O site atingiu o limite de usos da IA desta hora. Tente mais tarde ou entre na sua conta.' }); }
       counted = true;
@@ -966,7 +1002,7 @@ async function api(req, res, p) {
     if (r[0] === 'export' && m === 'GET') { // backup das configurações (sem as chaves, a menos que se peça ?keys=1)
       const withKeys = new URL(req.url, 'http://x').searchParams.get('keys') === '1';
       const provs = JSON.parse(JSON.stringify(db.ai.providers)); if (!withKeys) for (const v of Object.values(provs)) delete v.key;
-      return send(res, 200, { app: 'shorts-animados', version: 1, exportedAt: new Date().toISOString(), settings: db.settings, ...(APP.on ? {} : { credits: db.credits.cfg, coupons: db.coupons }), tts: db.tts, ai: { enabled: db.ai.enabled, provider: db.ai.provider, fallback: db.ai.fallback, perHour: db.ai.perHour, extra: db.ai.extra, providers: provs }, ...(APP.on ? { videos: APP.dump(DATA_DIR) } : {}) });
+      return send(res, 200, { app: 'shorts-animados', version: 1, exportedAt: new Date().toISOString(), settings: db.settings, ...(APP.on ? {} : { credits: db.credits.cfg, coupons: db.coupons }), tts: db.tts, ...(withKeys ? { media: db.media || {} } : {}), ai: { enabled: db.ai.enabled, provider: db.ai.provider, fallback: db.ai.fallback, perHour: db.ai.perHour, extra: db.ai.extra, providers: provs }, ...(APP.on ? { videos: APP.dump(DATA_DIR) } : {}) });
     }
     if (r[0] === 'import' && m === 'POST') {
       const b = await body(req, 3e7); // o arquivo do app inclui os vídeos salvos, e o site precisa aceitá-lo (rota só do admin)
@@ -982,6 +1018,7 @@ async function api(req, res, p) {
         if (+t.perHour) db.tts.perHour = Math.round(clampN(+t.perHour, 1, 5000, db.tts.perHour));
         if (typeof t.voice === 'string' && /^[a-z]{2,3}-[A-Z]{2}-[A-Za-z]{2,40}Neural$/.test(t.voice)) db.tts.voice = t.voice;
       }
+      if (b.media && typeof b.media === 'object') { db.media = db.media || {}; for (const k of ['pexels', 'pixabay']) if (typeof b.media[k] === 'string' && b.media[k].trim()) db.media[k] = b.media[k].trim().slice(0, 200); }
       const videos = APP.on && Array.isArray(b.videos) ? APP.restore(DATA_DIR, b.videos) : 0;
       save(); await cfgDbSave(); return send(res, 200, { ok: true, videos });
     }

@@ -1042,6 +1042,7 @@ function smartFit(st,buf,autoTalk){
   applyBounds(st,b,S,old,oldSfx,autoTalk);
   return `Cenas alinhadas à voz: ${snapped} de ${sc.length-1} cortes caíram em pausas reais; legendas palavra por palavra pela fala (${Ts.toFixed(1)} s de fala em ${D.toFixed(1)} s); duração ${st.total.toFixed(1)} s.`+(autoTalk?' Boca do 1º personagem acompanha o volume da voz.':'')}
 
+let CAMM=null; // matriz da câmera do último quadro: o editor usa para saber onde o dedo tocou
 function drawFrame(st,t){
   const sc=st.scenes,s=sc.find(q=>t>=q.t0&&t<q.t1)||sc[sc.length-1],tt=Math.max(0,t-s.t0),dur=s.t1-s.t0,e=eio(tt/dur),cm=s.cam||{},CK=camAt(cm,tt,e);if(cm.follow!=null&&arr(s.actors)[cm.follow]){const fa=track(s.actors[cm.follow],tt),fk=cm.fk??.85;CK.x=lerp(CK.x,fa.x+(cm.fx||0),fk);CK.y=lerp(CK.y,fa.y-(cm.fy??380),fk)}
   c.setTransform(1,0,0,1,0,0);c.fillStyle='#000';c.fillRect(0,0,cv.width,cv.height);
@@ -1050,6 +1051,7 @@ function drawFrame(st,t){
   for(const q of arr(s.shakes)){const dd=(q&&q.dur)||.4;if(q&&tt>=q.t&&tt<q.t+dd){const k2=1-(tt-q.t)/dd,am=q.amp||1;shx+=Math.sin(tt*90)*22*k2*am;shy+=Math.cos(tt*77)*16*k2*am}}
   const LK=LOOKS[s.look||(st.style||{}).look||DEFLOOK]||LOOKS.cartoon;K=LK.ink||'#181622';c.setTransform(S,0,0,S,0,0);c.translate(W/2+shx+TRX.dx,H/2+shy+TRX.dy);if(LK.boil){const rb=mulberry32(Math.floor(t*9)+3);c.translate((rb()-.5)*LK.boil*3,(rb()-.5)*LK.boil*3);c.rotate((rb()-.5)*.004*LK.boil)}const z=CK.z*TRX.z;c.scale(z,z);c.rotate(CK.r*Math.PI/180+TRX.r);
   c.translate(-CK.x,-CK.y);
+  CAMM=c.getTransform();
   CUR=s;safe(()=>scenery(s,tt));
   [...arr(s.props).filter(p=>p&&!p.front).map(p=>[+p.y||0,()=>prop(p,tt)]),...arr(s.actors).filter(a=>a).map(a=>[+a.y||0,()=>figure(a,tt)])].sort((a,b)=>a[0]-b[0]).forEach(q=>safe(q[1]));
   arr(s.props).filter(p=>p&&p.front).forEach(p=>safe(()=>prop(p,tt)));
@@ -1092,7 +1094,7 @@ function autoFrame(o){let n=0;arr(o.scenes).forEach(sc=>{if(!sc||typeof sc!=='ob
   let pts=[[+cm.z0||1,+cm.x0||W/2],[+cm.z1||+cm.z0||1,+cm.x1||+cm.x0||W/2]];
   if(Array.isArray(cm.keys)&&cm.keys.length)pts=cm.keys.map(k=>[+k.z||1,+k.x||W/2]);
   const lo=Math.max(0,...pts.map(q=>q[1]-W/2/Math.max(1,q[0]))),hi=Math.min(W,...pts.map(q=>q[1]+W/2/Math.max(1,q[0])));
-  const act=arr(sc.actors).filter(a=>a&&typeof a.x==='number'&&!a.to&&!a.move);if(!act.length)return;
+  const act=arr(sc.actors).filter(a=>a&&typeof a.x==='number'&&!a.to&&!a.move&&!a.manual);if(!act.length)return;
   const hw=a=>Math.max(120,(+a.h||500)*.34),GAP=260;
   const L=a=>lo+hw(a)+20,R=a=>hi-hw(a)-20;
   act.forEach(a=>{if(L(a)<R(a)){const x=Math.max(L(a),Math.min(R(a),a.x));if(Math.abs(x-a.x)>1){a.x=Math.round(x);n++}}});
@@ -1527,6 +1529,7 @@ scriptInfo();hUI();
 <script src="js/motor-extra2.js"></script>
 <script src="js/personagens.js"></script>
 <script src="js/cenarios.js"></script>
+<script src="js/estudio.js"></script>
 <script src="js/guia.js"></script>
 <script src="js/cupom.js"></script>
 <script src="js/suporte.js"></script>

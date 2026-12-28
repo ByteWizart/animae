@@ -119,7 +119,7 @@
       try { blob = await fixVideo(blob, ext); fixed = true; } catch (e) { console.error(e); }
       try {
         var uri = await saveBlob(blob, file);
-        var r = await fetch('/api/app/videos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({}, info, {
+        var r = await fetch('/api/app/videos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({}, info, window.AnimaeExtra ? AnimaeExtra(info) : {}, {
           title: (p.titles && p.titles[0]) || info.name, titles: p.titles || [], description: p.description || '', hashtags: p.hashtags || [],
           thumb: p.thumb || '', facts: p.facts || '', uri: uri, file: file, format: ext, bytes: blob.size, fixed: fixed
         })) });

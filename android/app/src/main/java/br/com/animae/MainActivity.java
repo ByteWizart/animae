@@ -140,6 +140,7 @@ public class MainActivity extends Activity {
                 if (fileCallback != null) fileCallback.onReceiveValue(null);
                 fileCallback = callback;
                 Intent pick = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+                pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
                 try {
                     startActivityForResult(pick, PICK_FILE);
                 } catch (Exception e) {
@@ -229,8 +230,15 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
         if (request != PICK_FILE || fileCallback == null) return;
-        Uri uri = result == RESULT_OK && data != null ? data.getData() : null;
-        fileCallback.onReceiveValue(uri == null ? null : new Uri[]{uri});
+        Uri[] uris = null;
+        if (result == RESULT_OK && data != null) {
+            android.content.ClipData many = data.getClipData();
+            if (many != null && many.getItemCount() > 0) {
+                uris = new Uri[many.getItemCount()];
+                for (int i = 0; i < uris.length; i++) uris[i] = many.getItemAt(i).getUri();
+            } else if (data.getData() != null) uris = new Uri[]{data.getData()};
+        }
+        fileCallback.onReceiveValue(uris);
         fileCallback = null;
     }
 

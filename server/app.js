@@ -35,7 +35,8 @@ const FIELDS = {
   script: v => text(v, 20000), story: v => text(v, 500000), uri: v => text(v, 500), file: v => text(v, 160),
   format: v => (v === 'mp4' ? 'mp4' : v === 'webm' ? 'webm' : ''), look: v => text(v, 30), res: v => text(v, 6),
   duration: v => num(v, 36000), bytes: v => num(v, 5e9), scenes: v => num(v, 999),
-  fixed: v => !!v,
+  fixed: v => !!v, hook: v => text(v, 300), credits: v => text(v, 3000),
+  stats: v => ({ views: num(v && v.views, 1e12), retention: num(v && v.retention, 100), shares: num(v && v.shares, 1e12), likes: num(v && v.likes, 1e12), comments: num(v && v.comments, 1e12) }),
   posted: v => ({ tiktok: !!(v && v.tiktok), youtube: !!(v && v.youtube), instagram: !!(v && v.instagram) }),
 };
 const clean = b => Object.fromEntries(Object.entries(FIELDS).filter(([k]) => b[k] !== undefined).map(([k, f]) => [k, f(b[k])]));

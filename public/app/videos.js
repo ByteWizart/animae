@@ -48,6 +48,9 @@
       '<label>Texto da miniatura<input type="text" data-f="thumb" value="' + esc(v.thumb) + '"></label>' +
       '<label>Anotações<textarea data-f="notes">' + esc(v.notes) + '</textarea></label>' +
       (v.facts ? '<div class="muted">Confira antes de postar: ' + esc(v.facts) + '</div>' : '') +
+      (v.hook ? '<div class="muted">Gancho: ' + esc(v.hook) + '</div>' : '') +
+      (v.credits ? '<label>Créditos das imagens<textarea readonly>' + esc(v.credits) + '</textarea></label>' : '') +
+      '<details><summary class="muted">Desempenho</summary><div class="stats">' + [['views', 'Visualizações'], ['retention', 'Retenção (%)'], ['shares', 'Compartilhamentos'], ['likes', 'Curtidas'], ['comments', 'Comentários']].map(function (m) { return '<label>' + m[1] + '<input type="text" inputmode="decimal" data-s="' + m[0] + '" value="' + ((v.stats || {})[m[0]] || '') + '"></label>'; }).join('') + '</div></details>' +
       '<div class="row">' + chk('tiktok', 'TikTok') + chk('youtube', 'YouTube') + chk('instagram', 'Instagram') + '</div>' +
       '<div class="row"><button type="button" data-a="save">Salvar</button><button type="button" class="sec" data-a="copy">Copiar legenda</button>' +
       (v.uri ? '<button type="button" class="sec" data-a="share">Compartilhar</button><button type="button" class="sec" data-a="play">Ver vídeo</button>' : '') +
@@ -56,7 +59,20 @@
       '</div></details>';
   }
 
+  /* Painel: os vídeos com números anotados, do que mais foi compartilhado (por visualização) para o que menos. */
+  function board() {
+    var rows = all.filter(function (v) { return v.stats && v.stats.views > 0; }).map(function (v) {
+      return { v: v, rate: 100 * (v.stats.shares || 0) / v.stats.views, ret: v.stats.retention || 0 };
+    }).sort(function (a, b) { return b.rate - a.rate || b.ret - a.ret; });
+    var box = $('board');
+    if (!rows.length) { box.innerHTML = '<p class="muted">Anote visualizações, retenção e compartilhamentos em "Desempenho" de cada vídeo. Os ganchos dos melhores passam a inspirar os próximos.</p>'; return; }
+    var avg = function (k) { return rows.reduce(function (n, r) { return n + r[k]; }, 0) / rows.length; };
+    box.innerHTML = '<p>' + rows.length + ' vídeo(s) medidos. Média: ' + avg('ret').toFixed(0) + '% de retenção e ' + avg('rate').toFixed(2) + ' compartilhamentos a cada 100 visualizações.</p><ol>' +
+      rows.slice(0, 5).map(function (r) { return '<li><b>' + esc(r.v.title || r.v.name) + '</b><br><span class="muted">' + r.rate.toFixed(2) + ' por 100 · retenção ' + r.ret.toFixed(0) + '%' + (r.v.hook ? ' · ' + esc(r.v.hook) : '') + '</span></li>'; }).join('') + '</ol>';
+  }
+
   function render() {
+    board();
     var q = $('q').value.trim().toLowerCase();
     var shown = all.filter(function (v) { return !q || [v.title, v.name, v.description, (v.hashtags || []).join(' ')].join(' ').toLowerCase().indexOf(q) >= 0; });
     $('list').innerHTML = shown.length ? shown.map(card).join('') : '<p class="muted">' + (all.length ? 'Nada encontrado.' : 'Nenhum vídeo ainda. Gere um na aba Criar.') + '</p>';
@@ -68,6 +84,8 @@
     el.querySelectorAll('[data-f]').forEach(function (i) { d[i.dataset.f] = i.value; });
     d.posted = {};
     el.querySelectorAll('[data-p]').forEach(function (i) { d.posted[i.dataset.p] = i.checked; });
+    d.stats = {};
+    el.querySelectorAll('[data-s]').forEach(function (i) { d.stats[i.dataset.s] = parseFloat(String(i.value).replace(',', '.')) || 0; });
     return d;
   }
   /* Salva sem redesenhar a lista, para não perder o que está sendo digitado em outro cartão. */
@@ -79,7 +97,7 @@
   }
 
   $('list').addEventListener('change', function (e) {
-    var el = e.target.closest('.vd'); if (el) save(el).catch(fail);
+    var el = e.target.closest('.vd'); if (el) save(el).then(board).catch(fail);
   });
   $('list').addEventListener('click', async function (e) {
     var b = e.target.closest('button'); if (!b) return;
@@ -87,6 +105,7 @@
     try {
       if (b.dataset.t !== undefined) { el.querySelector('[data-f=title]').value = b.dataset.t; await save(el); return; }
       var v = await save(el), a = b.dataset.a;
+      board();
       if (a === 'save') toast('Salvo.');
       if (a === 'share' || a === 'play') v = await repair(v);
       if (a === 'copy') { await navigator.clipboard.writeText(caption(v)); toast('Legenda copiada.'); }

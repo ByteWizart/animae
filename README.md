@@ -367,3 +367,11 @@ O APK é compilado pelo GitHub Actions (`.github/workflows/android.yml`) e publi
 O APK não leva contas, créditos, cupons, suporte, tutorial nem as páginas do site. São dois arquivos: `Animae.apk` (celulares de 64 bits) e `Animae-32bit.apk`.
 A chave de assinatura em `android/animae.keystore` é de teste e fica no repositório: não use para publicar na Play Store.
 Desinstalar o app apaga os dados de "Meus vídeos" e as chaves (use *Exportar dados* antes); os vídeos em Filmes/Animae ficam.
+
+## Estúdio (build 20): ganchos, editor, banco de imagens e fila
+
+- **3 ganchos antes de animar:** "Gerar roteiro" mostra três aberturas; a escolhida vira a primeira fala. Desmarque a caixa para gerar direto.
+- **Editar o vídeo** (passo 3): linha do tempo, arrastar e redimensionar personagens e objetos, duplicar, virar, apagar, mudar legenda e título, refazer só uma cena com a IA e desfazer.
+- **Imagens:** OpenMoji e Iconify (sem chave), Pexels e Pixabay (com a sua chave grátis), itens do Kenney e imagens suas enviadas do aparelho (o Kenney não tem busca por API). Ficam em `DATA_DIR/media`; o backup de configurações não leva os arquivos. Autor e licença vão para "Créditos" nos textos de publicação.
+- **Fila:** uma ideia por linha, até 10 vídeos (roteiro, voz e gravação). O app precisa ficar aberto.
+- **Desempenho** (app, em Meus vídeos): anote visualizações, retenção e compartilhamentos; os ganchos dos melhores inspiram os próximos.
