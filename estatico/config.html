@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Configurações · Animaê</title><link rel="icon" href="favicon.svg" type="image/svg+xml">
+<script src="js/theme.js"></script><link rel="stylesheet" href="css/ui.css"><link rel="stylesheet" href="css/estatico.css">
+</head><body class="page">
+__NAV__
+<main class="cfg">
+<h1>Configurações</h1>
+<p class="muted">As chaves ficam só neste navegador. Não use um computador de outra pessoa.</p>
+<label>IA principal<select id="provider"></select></label>
+<div id="provs"></div>
+<label>Endereço do provedor "Outro" (termina em /chat/completions)<input type="url" id="customUrl"></label>
+<label>Instruções extras para a IA<textarea id="extra" maxlength="2000"></textarea></label>
+<label>Modelo de voz do Gemini<input type="text" id="ttsModel"></label>
+<label>Chave do Pexels<input type="password" id="k-pexels" autocomplete="off"></label>
+<label>Chave do Pixabay<input type="password" id="k-pixabay" autocomplete="off"></label>
+<label>Resolução<select id="res"><option value="1080">1080p</option><option value="720">720p (mais leve)</option></select></label>
+<label>Quadros por segundo<select id="fps"><option>30</option><option>60</option></select></label>
+<button type="button" id="save">Salvar</button><div class="muted" id="st" aria-live="polite"></div>
+<h2>Backup</h2>
+<label class="chk"><input type="checkbox" id="withkeys">Incluir as chaves de API (não compartilhe o arquivo)</label>
+<button type="button" class="sec" id="exp">Exportar tudo</button>
+<label>Importar<input type="file" id="imp" accept=".json,application/json"></label>
+</main>
+<script src="js/comum.js"></script><script src="js/nucleo.js"></script><script src="js/local.js"></script><script src="js/config.js"></script>
+</body></html>

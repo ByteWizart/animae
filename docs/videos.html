@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meus vídeos · Animaê</title>
+<script src="js/theme.js"></script>
+<link rel="stylesheet" href="css/ui.css"><link rel="stylesheet" href="app/app.css"><link rel="stylesheet" href="css/estatico.css">
+<style>
+body.page{padding:0 14px 32px}
+.wrap{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.vd{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.vd summary{cursor:pointer;font-weight:700;overflow-wrap:anywhere}
+.vd summary small{display:block;font-weight:400;color:var(--muted)}
+.vd .in{display:flex;flex-direction:column;gap:10px;padding-top:12px}
+.vd label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.vd input[type=text],.vd textarea,#q{width:100%;font-size:15px}
+.vd textarea{min-height:84px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:8px}
+.vd .chk{flex-direction:row;align-items:center;gap:6px}
+</style></head>
+<body class="page"><nav class="topnav"><a class="brand" href="./"><i></i>Animaê</a><a class="nl" href="./">Criar</a><a class="nl" href="videos.html" aria-current="page">Meus vídeos</a><a class="nl" href="config.html">Configurações</a></nav><div class="wrap">
+<h1>Meus vídeos</h1>
+<input type="text" id="q" placeholder="Buscar por título ou hashtag" aria-label="Buscar">
+<div class="row"><button type="button" class="sec sm" id="add">Novo registro</button><button type="button" class="sec sm" id="exp">Exportar dados</button></div>
+<details class="vd"><summary>O que está funcionando</summary><div class="in" id="board"></div></details>
+<div id="list" class="wrap" aria-live="polite"></div>
+</div>
+<script src="js/comum.js"></script>
+<script src="js/nucleo.js"></script>
+<script src="js/local.js"></script>
+<script src="app/videos.js"></script><script src="app/mediabunny.min.js"></script><script src="app/app.js"></script><script src="js/depois.js"></script>
+</body></html>

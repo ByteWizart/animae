@@ -1,0 +1,7 @@
+.page .topnav .nl{display:inline-flex!important}
+.page main.app,.page .steps,.page .wrap,.cfg{max-width:640px;margin-left:auto;margin-right:auto}
+.cfg{display:flex;flex-direction:column;gap:12px}
+.cfg label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.cfg label.chk{flex-direction:row;align-items:center;gap:8px}
+.cfg fieldset{border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;gap:8px;margin:0 0 10px}
+.cfg input[type=text],.cfg input[type=password],.cfg input[type=url],.cfg select,.cfg textarea{width:100%}
