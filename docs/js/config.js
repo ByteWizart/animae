@@ -12,6 +12,17 @@
     ks.forEach(k => { c.keys[k] = $('k-' + k).value.trim(); }); PROV.IDS.forEach(i => { c.models[i] = $('m-' + i).value.trim(); });
     await AnimaeCfg.set(c); $('st').textContent = 'Salvo.';
   };
+  $('test').onclick = async () => {
+    await $('save').onclick();
+    const id = c.provider, P = PROV.PROVIDERS[id], key = c.keys[id] || '', url = P.editableUrl ? PROV.validUrl(c.customUrl) : P.url, model = c.models[id] || P.model;
+    if (!url || !model || (!key && !P.keyOptional)) { $('st').textContent = 'Falta a chave, o endereço ou o modelo de ' + P.label + '.'; return; }
+    $('test').disabled = true; $('st').textContent = 'Testando ' + P.label + ' (' + model + ')...';
+    try {
+      await __mod('ai').ping({ llm: { chain: [{ id, pid: id, label: P.label, url, key, model, tpm: P.tpm, tune: P.tune, keyOptional: P.keyOptional }] } });
+      $('st').textContent = 'Funcionou: ' + P.label + ' (' + model + ') respondeu.';
+    } catch (e) { $('st').textContent = 'Não funcionou. ' + String(e.msg || e.message).replace('Peça ao administrador para conferir a chave.', 'Confira a chave.'); }
+    $('test').disabled = false;
+  };
   const b64 = blob => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(blob); });
   $('exp').onclick = async () => {
     const media = [];
