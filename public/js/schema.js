@@ -517,7 +517,8 @@
         const q = `${p}.actors[${j}]`;
         if (!num(a.x) || !num(a.y)) E(q, '"x" e "y" (posição dos pés) devem ser números.');
         else if ((a.x < -150 || a.x > 1230) && !a.to) W(q, `Personagem fora da tela (x=${a.x}); só use isso para entrar/sair andando.`);
-        oneOf(`${q}.anim`, a.anim, SET.anim, 'Animação');
+        const own = (st.style && st.style.animacoes) || {}, animOk = v => (v && typeof v === 'object') || Object.prototype.hasOwnProperty.call(own, v);
+        if (!animOk(a.anim)) oneOf(`${q}.anim`, a.anim, SET.anim, 'Animação');
         oneOf(`${q}.mood`, a.mood, SET.mood, 'Humor');
         oneOf(`${q}.outfit`, a.outfit, SET.outfit, 'Roupa');
         oneOf(`${q}.hair`, a.hair, SET.hair, 'Cabelo');
@@ -525,7 +526,7 @@
         oneOf(`${q}.build`, a.build, SET.build, 'Corpo'); oneOf(`${q}.species`, a.species, SET.species, 'Espécie'); oneOf(`${q}.beard`, a.beard, SET.beard, 'Barba');
         if (a.mustache !== undefined && a.mustache !== true) oneOf(`${q}.mustache`, a.mustache, SET.mustache, 'Bigode'); if (typeof a.glasses === 'string') oneOf(`${q}.glasses`, a.glasses, SET.glasses, 'Óculos');
         oneOf(`${q}.hold`, a.hold, SET.hold, 'Item');
-        (a.seq || []).forEach((k, n) => { if (!num(k.t)) E(`${q}.seq[${n}]`, 'Cada passo de "seq" precisa de "t".'); oneOf(`${q}.seq[${n}].anim`, k.anim, SET.anim, 'Animação'); oneOf(`${q}.seq[${n}].mood`, k.mood, SET.mood, 'Humor'); });
+        (a.seq || []).forEach((k, n) => { if (!num(k.t)) E(`${q}.seq[${n}]`, 'Cada passo de "seq" precisa de "t".'); if (!animOk(k.anim)) oneOf(`${q}.seq[${n}].anim`, k.anim, SET.anim, 'Animação'); oneOf(`${q}.seq[${n}].mood`, k.mood, SET.mood, 'Humor'); });
         (a.bubbles || []).forEach((b, n) => { if (b.mark !== undefined) oneOf(`${q}.bubbles[${n}].mark`, b.mark, SET.mark, 'Marca'); if (b.say && String(b.say).split(/\s+/).length > 5) W(`${q}.bubbles[${n}]`, 'Balão com mais de 5 palavras fica apertado.'); });
       });
       (s.props || []).forEach((pr, j) => {
