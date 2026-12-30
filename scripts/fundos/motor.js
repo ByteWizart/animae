@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { extras } from './itens3d.js';
+import { vivo } from './vivo.js';
 
 const W = 1296, H = 2304, F = 2400, HZ = 1092, CH = 1.5, OX = 108, OY = 192;
 const DEPTH = { fundo: 11.5, meio: 10, perto: 8.4 };
@@ -36,11 +38,11 @@ function scenario(spec) {
     else if (floorType === 'grama' || floorType === 'areia') for (let i = 0; i < 2600; i++) { g.fillStyle = rnd() < .5 ? f2 : shade(f1, .06); g.fillRect(rnd() * w, rnd() * h, 3, floorType === 'grama' ? 10 : 3); }
   });
   ft.wrapS = ft.wrapT = THREE.RepeatWrapping; ft.repeat.set(floorType === 'xadrez' ? 8 : 5, floorType === 'xadrez' ? 8 : 5);
-  add(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ map: ft, roughness: floorType === 'liso' || floorType === 'xadrez' ? .25 : .8, envMapIntensity: .25 }), 0, 0, -20, { rx: -Math.PI / 2, cast: false });
+  if (spec.chao !== false && floorType !== 'nenhum') add(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ map: ft, roughness: floorType === 'liso' || floorType === 'xadrez' ? .25 : .8, envMapIntensity: .25 }), 0, 0, -20, { rx: -Math.PI / 2, cast: false });
   if (spec.ceu || spec.parede === 'ceu') {
     const c = Array.isArray(spec.ceu) ? spec.ceu : ['#3d8bff', '#cfeaff'];
     sc.background = tex(64, 1024, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h * .55); gr.addColorStop(0, col(c[0], '#3d8bff')); gr.addColorStop(1, col(c[1], '#cfeaff')); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
-    if (spec.estrelas) for (let i = 0; i < 160; i++) ball(.03 + rnd() * .03, neon('#ffffff'), (rnd() - .5) * 26, 1.6 + rnd() * 16, -28, { cast: false });
+    if (spec.estrelas) for (let i = 0; i < 420; i++) ball(.03 + rnd() * .03, neon('#ffffff'), (rnd() - .5) * 46, (spec.chao === false ? -14 : 1.6) + rnd() * (spec.chao === false ? 34 : 16), -28, { cast: false });
   } else {
     const wc = col(spec.parede, '#2f7d68'); sc.background = new THREE.Color(wc);
     add(new THREE.PlaneGeometry(40, 20), M(wc, { roughness: .9, envMapIntensity: .15 }), 0, 10, -12, { cast: false });
@@ -48,6 +50,8 @@ function scenario(spec) {
     if (kind === 'ripas') for (let i = -12; i <= 12; i++) box(.09, 14, .05, alt, i * .48, 7, -11.95, { cast: false });
     if (kind === 'cortina') for (let i = -20; i <= 20; i++) cyl(.21, .21, 12, i % 2 ? M(wc, { roughness: .75 }) : alt, i * .34, 5.5, -11.9 + (i % 2) * .08, { cast: false });
     if (kind === 'blocos') { const dk = M(shade(wc, -.06), { roughness: .6, metalness: .2 }); for (let i = -7; i <= 7; i++) for (let j = 0; j < 9; j++) box(1.02, 1.02, .08, (i + j) % 2 ? alt : dk, i * 1.06, j * 1.06 + .55, -11.95, { r: .03 }); }
+    if (kind === 'azulejo') { const tl = M(shade(wc, .05), { roughness: .25, envMapIntensity: .5 }); for (let i = -9; i <= 9; i++) for (let j = 0; j < 12; j++) box(.56, .56, .05, (i * 7 + j * 3) % 5 ? tl : alt, i * .6, j * .6 + .32, -11.96, { r: .04, cast: false }); }
+    if (kind === 'painel') { const dk = M(shade(wc, -.025), { roughness: .5, metalness: .15 }); for (let i = -6; i <= 6; i++) for (let j = 0; j < 5; j++) box(1.62, 1.62, .1, (i + j) % 3 ? dk : alt, i * 1.68, j * 1.68 + .85, -11.96, { r: .12, cast: false }); box(30, .09, .06, M('#f07f1a'), 0, 1.05, -11.86, { cast: false }); for (const x of [-4.6, -1.55, 1.55, 4.6]) box(1.7, .07, .08, neon('#8fd8ff'), x, 4.9, -11.86, { cast: false }); }
     box(30, .18, .08, M(shade(wc, .25)), 0, .09, -11.93);
   }
 
@@ -100,23 +104,43 @@ function scenario(spec) {
     sol: (g, c) => ball(.7, neon(c || '#ffd23f'), 0, 0, 0, { to: g, cast: false }),
     lua: (g, c) => { ball(.62, M(c || '#f4f1da', { emissive: '#8a8a70' }), 0, 0, 0, { to: g, cast: false }); for (const [x, y, r] of [[-.2, .2, .13], [.22, -.15, .09], [.1, .28, .06]]) ball(r, M('#c9c6ae'), x, y, .56, { to: g, cast: false }); },
   };
-  const HANG = new Set(['anel', 'cofre', 'janela', 'cortina', 'quadro', 'prateleira', 'lampada', 'refletor', 'interrogacao', 'estrela', 'letreiro', 'nuvem', 'sol', 'lua']);
-  const HANGY = { lampada: 240, refletor: 120, sol: 420, lua: 420, nuvem: 420, letreiro: 560, cofre: 700, janela: 640, cortina: 700 };
+  Object.assign(ITEMS, extras({ THREE, M, glass, neon, gold, metal, tex, box, cyl, ball, tor, add, rnd: () => rnd() }));
+  const HANG = new Set(['planeta', 'nave', 'telao', 'escotilha', 'relogio', 'rolo', 'bolha', 'anel', 'cofre', 'janela', 'cortina', 'quadro', 'prateleira', 'lampada', 'refletor', 'interrogacao', 'estrela', 'letreiro', 'nuvem', 'sol', 'lua']);
+  const HANGY = { planeta: 1350, nave: 560, telao: 620, escotilha: 640, relogio: 260, rolo: 1100, lampada: 240, refletor: 120, sol: 420, lua: 420, nuvem: 420, letreiro: 560, cofre: 700, janela: 640, cortina: 700 };
   const ALIAS = { luz: 'lampada', livros: 'estante', bola: 'esfera', sofá: 'sofa', árvore: 'arvore', interrogação: 'interrogacao', prédio: 'predio' };
-  for (const it of (Array.isArray(spec.itens) ? spec.itens : []).slice(0, 40)) {
+  const anim = [];
+  for (const it of (Array.isArray(spec.itens) ? spec.itens : []).slice(0, 48)) {
     if (!it || typeof it !== 'object') continue;
     const name = ALIAS[it.tipo] || it.tipo, make = ITEMS[name]; if (!make) continue;
     const d = typeof it.z === 'number' ? num(it.z, 10, 7, 30) : DEPTH[it.z] || (HANG.has(name) ? 11.7 : 10.4);
-    const x = num(it.x, 540, -200, 1280), k = num(it.tam, 1, .15, 4), g = new THREE.Group();
-    const hang = it.y !== undefined || HANG.has(name), px = x + OX, py = num(it.y, HANGY[name] || 640, -200, 1500) + OY;
+    const x = num(it.x, 540, -900, 1980), k = num(it.tam, 1, .15, 4), g = new THREE.Group();
+    const hang = it.y !== undefined || HANG.has(name), px = x + OX, py = num(it.y, HANGY[name] || 640, -600, 2200) + OY;
     g.position.set((px - W / 2) * d / F, hang ? CH - (py - HZ) * d / F : 0, -d);
     g.scale.setScalar(k); g.rotation.z = -num(it.giro, 0) * Math.PI / 180; G.add(g);
     make(g, col(it.cor), it);
+    anim.push({ g, it, d, k, base: g.position.clone(), rz: g.rotation.z });
     if (name === 'abajur') point('#ffb060', 8, g.position.x, 2.1 * k, -d + .5);
     if (name === 'lampada') point('#fff2d0', 8, g.position.x, g.position.y - .4, -d + .5);
   }
   for (const l of (Array.isArray(spec.luzes) ? spec.luzes : []).slice(0, 4)) if (l) { const d = num(l.z, 9, 5, 20), px = num(l.x, 540) + OX, py = num(l.y, 500) + OY; point(col(l.cor, '#ffffff'), num(l.forca, 14, 0, 60), (px - W / 2) * d / F, CH - (py - HZ) * d / F, -d); }
-  return G;
+  return { G, anim };
+}
+
+// monta a cena (luzes + cenário) sem desenhar; usado pelo fundo parado e pelo modo 3D ao vivo
+function build(spec, envMap, shadow = 2048) {
+  let s = 2166136261; for (const ch of JSON.stringify(spec)) s = ((s ^ ch.charCodeAt(0)) * 16777619) >>> 0; // mesma descrição = mesma imagem
+  s = (spec.semente ? num(spec.semente, 1) : s) % 2147483646 + 1; rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  sc = new THREE.Scene(); sc.environment = envMap;
+  const amb = num(spec.luz, 1, .2, 2);
+  sc.add(new THREE.HemisphereLight('#dfe8ff', '#3a2a22', .65 * amb));
+  const sun = new THREE.DirectionalLight('#fff1dc', 1.9 * amb); sun.position.set(-4, 8, -2); sun.target.position.set(0, 0, -10); sun.castShadow = true;
+  sun.shadow.mapSize.set(shadow, shadow); Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 10, bottom: -10, near: .5, far: 35 }); sun.shadow.bias = -.0004; sc.add(sun, sun.target);
+  const { anim } = scenario(spec);
+  return { scene: sc, anim, sun };
+}
+function free(scene) {
+  scene.traverse(o => { if (o.geometry) o.geometry.dispose(); for (const m of [].concat(o.material || [])) { if (m.map) m.map.dispose(); m.dispose(); } if (o.isLight && o.shadow && o.shadow.map) o.shadow.map.dispose(); });
+  if (scene.background && scene.background.isTexture) scene.background.dispose();
 }
 
 function render(spec) {
@@ -125,20 +149,12 @@ function render(spec) {
     ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap; ren.toneMapping = THREE.ACESFilmicToneMapping; ren.toneMappingExposure = .8;
     env = new THREE.PMREMGenerator(ren).fromScene(new RoomEnvironment(), .04).texture;
   }
-  let s = 2166136261; for (const ch of JSON.stringify(spec)) s = ((s ^ ch.charCodeAt(0)) * 16777619) >>> 0; // mesma descrição = mesma imagem
-  s = (spec.semente ? num(spec.semente, 1) : s) % 2147483646 + 1; rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  sc = new THREE.Scene(); sc.environment = env;
-  const amb = num(spec.luz, 1, .2, 2);
-  sc.add(new THREE.HemisphereLight('#dfe8ff', '#3a2a22', .65 * amb));
-  const sun = new THREE.DirectionalLight('#fff1dc', 1.9 * amb); sun.position.set(-4, 8, -2); sun.target.position.set(0, 0, -10); sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 10, bottom: -10, near: .5, far: 35 }); sun.shadow.bias = -.0004; sc.add(sun, sun.target);
-  scenario(spec);
+  build(spec, env);
   const cam = new THREE.PerspectiveCamera(2 * Math.atan(H / 2 / F) * 180 / Math.PI, W / H, .1, 100);
   cam.position.set(0, CH, 0); cam.setViewOffset(W, H, 0, H / 2 - HZ, W, H); // horizonte em HZ, linhas verticais retas
   ren.render(sc, cam);
   const out = document.createElement('canvas'); out.width = W; out.height = H; const g = out.getContext('2d'); g.filter = 'saturate(1.18) contrast(1.1)'; g.drawImage(ren.domElement, 0, 0);
-  sc.traverse(o => { if (o.geometry) o.geometry.dispose(); for (const m of [].concat(o.material || [])) { if (m.map) m.map.dispose(); m.dispose(); } if (o.isLight && o.shadow && o.shadow.map) o.shadow.map.dispose(); });
-  if (sc.background && sc.background.isTexture) sc.background.dispose();
+  free(sc);
   return out;
 }
-window.Fundo3D = { render };
+window.Fundo3D = { render, vivo: vivo({ THREE, RoomEnvironment, build, free, M, tex, W, H, F, HZ, CH, OX, OY }) };
