@@ -1218,6 +1218,13 @@ function probeDur(blob){return new Promise(res=>{let v=document.createElement('v
   const end=d=>{clearTimeout(to);v.removeAttribute('src');URL.revokeObjectURL(u);res(isFinite(d)&&d>0?d:0)};
   to=setTimeout(()=>end(0),4000);v.preload='metadata';v.muted=true;v.onerror=()=>end(0);
   v.onloadedmetadata=()=>{if(isFinite(v.duration))return end(v.duration);v.ontimeupdate=()=>{v.ontimeupdate=null;end(v.duration)};v.currentTime=1e7};v.src=u})}
+async function entregar(blob,ext,total,EX,T){
+    if(window.AnimaeApp)await AnimaeApp.video(blob,ext,{name:storyName||'Sem título',duration:total,look:(story.style||{}).look||'cartoon',res:$('res').value,scenes:(story.scenes||[]).length,script:$('script').value,story:$('story').value});
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='short.'+ext;document.body.appendChild(a);a.click();a.remove()}
+    const rd=await probeDur(blob),dm=rd?`\nDuração do arquivo: ${rd.toFixed(2)} s`+(EX?` (alvo ${T} s).`:'.'):'';
+    log('Pronto: short.'+ext+dm+(ENGERR.size?'\nAviso: alguns elementos do JSON tinham dados inválidos e foram ignorados ('+[...ENGERR].slice(0,2).join('; ')+').':''));
+    registerHistory({name:storyName||'Sem título',duration:total,look:(story.style||{}).look||'cartoon',res:$('res').value,fps:+$('fps').value,format:ext,bytes:blob.size,scenes:(story.scenes||[]).length})
+}
 async function run(rec_){try{await run0(rec_)}catch(e){console.error(e);busy=false;$('gen').disabled=$('prev').disabled=false;log('Erro ao gerar: '+e.message)}}
 async function run0(rec_){ENGERR.clear();
   if(rec_&&window.Auth&&Auth.required&&!Auth.user){Auth.open('login','Entre na sua conta para gerar e baixar o vídeo.');return log('Entre na sua conta para gerar vídeos.')}
@@ -1231,6 +1238,12 @@ async function run0(rec_){ENGERR.clear();
   busy=true;$('gen').disabled=$('prev').disabled=true;sizeCanvas();await ac.resume();await preloadIcons(story);
   const total=EX?T:Math.min(story.total,voiceBuf.duration+.5),bd=synthBed({...story,total}),bed=ac.createBuffer(1,bd.length,SR);bed.copyToChannel(bd,0);
   const gain=.5*rms(voiceBuf.getChannelData(0),Math.floor(total*voiceBuf.sampleRate))/Math.max(1e-6,rms(bd,bd.length));
+  /* Vídeo em 3D: monta quadro a quadro, para sair liso em qualquer aparelho. Se não der, grava em tempo real como antes. */
+  if(rec_&&window.LISO&&LISO.quer(story)){let blob=null;
+    try{blob=await LISO.gerar({total,voz:voiceBuf,fundo:bed,ganho:gain,fade:EX?.05:.5,fps:+$('fps').value||30,desenhar:t=>drawFrame(story,t),
+      progresso:p=>{$('bar').value=p*100;log(`Montando o vídeo em 3D: ${Math.round(p*100)}%. Deixe o app aberto.`)}})}
+    catch(e){console.warn('quadro a quadro:',e)}
+    if(blob){await entregar(blob,'mp4',total,EX,T);$('bar').value=0;busy=false;$('gen').disabled=$('prev').disabled=false;return}}
   const dest=ac.createMediaStreamDestination(),vs=ac.createBufferSource(),gv=ac.createGain(),bs=ac.createBufferSource(),gb=ac.createGain();
   vs.buffer=voiceBuf;bs.buffer=bed;gb.gain.value=gain;vs.connect(gv);bs.connect(gb);gv.connect(dest);gb.connect(dest);
   if(!rec_){gv.connect(ac.destination);gb.connect(ac.destination)}
@@ -1253,13 +1266,9 @@ async function run0(rec_){ENGERR.clear();
   vs.stop();bs.stop();
   if(fatal){if(rec_&&rec.state!=='inactive')rec.stop();$('bar').value=0;busy=false;$('gen').disabled=$('prev').disabled=false;return log('Não foi possível desenhar o vídeo: '+fatal.message+'. Algum campo do JSON está inválido; corrija ou gere a história de novo.')}
   if(rec_){await new Promise(r=>setTimeout(r,50)); // a faixa de áudio é gravada em blocos de 20 ms: 50 ms de folga fecham o último bloco (medido: 20,000 s para alvo 20 s)
-    await new Promise(r=>{rec.onstop=r;rec.stop()});const ext=mime.includes('mp4')?'mp4':'webm',a=document.createElement('a');
+    await new Promise(r=>{rec.onstop=r;rec.stop()});const ext=mime.includes('mp4')?'mp4':'webm';
     const blob=new Blob(chunks,{type:mime.split(';')[0]});
-    if(window.AnimaeApp)await AnimaeApp.video(blob,ext,{name:storyName||'Sem título',duration:total,look:(story.style||{}).look||'cartoon',res:$('res').value,scenes:(story.scenes||[]).length,script:$('script').value,story:$('story').value});
-    else{a.href=URL.createObjectURL(blob);a.download='short.'+ext;document.body.appendChild(a);a.click();a.remove()}
-    const rd=await probeDur(blob),dm=rd?`\nDuração do arquivo: ${rd.toFixed(2)} s`+(EX?` (alvo ${T} s).`:'.'):'';
-    log('Pronto: short.'+ext+dm+(ENGERR.size?'\nAviso: alguns elementos do JSON tinham dados inválidos e foram ignorados ('+[...ENGERR].slice(0,2).join('; ')+').':''));
-    registerHistory({name:storyName||'Sem título',duration:total,look:(story.style||{}).look||'cartoon',res:$('res').value,fps:+$('fps').value,format:ext,bytes:blob.size,scenes:(story.scenes||[]).length})}
+    await entregar(blob,ext,total,EX,T)}
   else log('Prévia terminada.');
   $('bar').value=0;busy=false;$('gen').disabled=$('prev').disabled=false;
 }
@@ -1532,6 +1541,7 @@ scriptInfo();hUI();
 <script src="js/estudio.js"></script>
 <script src="js/criar.js"></script>
 <script src="js/modo3d.js"></script>
+<script src="js/liso.js"></script>
 <script src="js/canal.js"></script>
 <script src="js/guia.js"></script>
 <script src="js/cupom.js"></script>

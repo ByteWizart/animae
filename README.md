@@ -405,6 +405,8 @@ Quando o JSON usa o mascote (`"mascote": true`), o vídeo sai em 3D: personagem 
 
 Sem `cenario` e `camera`, o app escolhe o cenário parecido com o `scenery` e alterna os planos.
 
+O MP4 em 3D é montado **quadro a quadro** (WebCodecs, `public/js/liso.js`), então sai liso mesmo em aparelho lento; pode levar alguns minutos. Sem WebCodecs, o app grava em tempo real como antes.
+
 ## Criar fundo e animação no próprio JSON
 
 **Fundo 3D:** escreva a descrição em `style.fundos` e use o nome no `bgimg` da cena (ou de uma troca). Também dá para pôr a descrição direto no `bgimg`. Precisa de WebGL; sem ele aparece o cenário desenhado.
