@@ -386,6 +386,25 @@ Desinstalar o app apaga os dados de "Meus vídeos" e as chaves (use *Exportar da
 - **Fundos 3D:** `"bgimg"`: estudio, sala, loteria, cofre, bolas, laboratorio.
 - **Marca no vídeo:** `"style": {"canal": "@NomeDoCanal"}` ou `false` para tirar.
 
+## Modo 3D
+
+Quando o JSON usa o mascote (`"mascote": true`), o vídeo sai em 3D: personagem modelado, cenário em 3D e câmera em movimento. Os JSONs antigos funcionam sem mudança. Para desligar, desmarque **Vídeo em 3D** no painel do canal ou use `"style": {"modo": "2d"}`. Precisa de WebGL; sem ele o vídeo sai em 2D. Fundo com foto continua em 2D.
+
+```json
+{"t0": 0, "t1": 5, "cenario": "banheiro",
+ "camera": [{"t": 0, "tipo": "geral"}, {"t": 2.5, "tipo": "close"}],
+ "objetos": [{"tipo": "rolo", "x": 700, "y": 780, "z": 9, "anim": "flutuar", "at": 1}],
+ "actors": [{"x": 380, "y": 1500, "h": 560, "mascote": true, "anim": "shock"}]}
+```
+
+| Campo da cena | Valores |
+|---|---|
+| `cenario` | banheiro, nave, espaco, controle, sala, quarto, parque, cidade, blocos, caverna, estudio, loteria, cofre, bolas, laboratorio; um nome de `style.fundos`; ou `{"base": "nave", "itens": [...]}` |
+| `camera` | um nome ou uma lista de cortes `{t, tipo}`: geral, medio, close, rosto, orbita, aproximar, afastar, baixo, cima, lateral. Também `{"de": {dist, giro, altura, olhar}, "ate": {...}}` |
+| `objetos` | os tipos de `itens` abaixo e vaso, pia, rolo, escotilha, planeta, nave, telao, relogio, console, bolha, porco, gato, bomba; com `at`, `fim`, `anim` e `para` |
+
+Sem `cenario` e `camera`, o app escolhe o cenário parecido com o `scenery` e alterna os planos.
+
 ## Criar fundo e animação no próprio JSON
 
 **Fundo 3D:** escreva a descrição em `style.fundos` e use o nome no `bgimg` da cena (ou de uma troca). Também dá para pôr a descrição direto no `bgimg`. Precisa de WebGL; sem ele aparece o cenário desenhado.

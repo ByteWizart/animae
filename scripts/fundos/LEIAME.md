@@ -5,5 +5,5 @@ As imagens saem em `out/` (1296x2304, 20% maiores que a tela para a câmera pode
 
 ## Fundos descritos no JSON
 
-`motor.js` vira `public/vendor/fundo3d.js`: `npm i three@0.170.0 esbuild` e
+`motor.js` (com `itens3d.js` e `vivo.js`, o modo 3D ao vivo) vira `public/vendor/fundo3d.js`: `npm i three@0.170.0 esbuild` e
 `npx esbuild motor.js --bundle --minify --format=iife --outfile=../../public/vendor/fundo3d.js`.
