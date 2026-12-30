@@ -375,3 +375,13 @@ Desinstalar o app apaga os dados de "Meus vídeos" e as chaves (use *Exportar da
 - **Imagens:** OpenMoji e Iconify (sem chave), Pexels e Pixabay (com a sua chave grátis), itens do Kenney e imagens suas enviadas do aparelho (o Kenney não tem busca por API). Ficam em `DATA_DIR/media`; o backup de configurações não leva os arquivos. Autor e licença vão para "Créditos" nos textos de publicação.
 - **Fila:** uma ideia por linha, até 10 vídeos (roteiro, voz e gravação). O app precisa ficar aberto.
 - **Desempenho** (app, em Meus vídeos): anote visualizações, retenção e compartilhamentos; os ganchos dos melhores inspiram os próximos.
+
+## Canal Fala Curioso
+
+- **Mascote:** no personagem, `"mascote": true` (aparência fixa).
+- **Tema do vídeo:** `"style": {"tema": "curioso"}`. Temas: curioso, medicina, dinheiro, sorteio, sorte, casa, misterio, neon, historia.
+- **Tema de uma cena:** `"tema": "dinheiro"` na cena.
+- **Troca no meio da cena:** `"trocas": [{"t": 2.4, "tema": "sorte", "tr": "circulo"}]` (`t` conta do início da cena; `tr`: circulo, flash, deslizar, nenhuma). Também aceita `bgimg`, `look`, `cor`, `tint`, `fx` soltos.
+- **Temas próprios:** `"style": {"temas": {"meu": {"bgimg": "cofre", "look": "neon", "cor": "#ff5db1"}}}`.
+- **Fundos 3D:** `"bgimg"`: estudio, sala, loteria, cofre, bolas, laboratorio.
+- **Marca no vídeo:** `"style": {"canal": "@NomeDoCanal"}` ou `false` para tirar.

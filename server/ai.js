@@ -74,6 +74,7 @@ function catalogText(level) {
 - tr (transição de entrada da cena): ${idsOf(S.TRANSITIONS)}
 - fx (lista): ${idsOf(S.FX)}. tint: "#rrggbbaa". Efeitos escuros ou agressivos (glitch, lightning, fog, rain) pedem moderação.
 - look (estilo): ${idsOf(S.LOOKS)}. Pode usar "look" numa cena só, para flashback ou sonho.
+- CANAL Fala Curioso: no personagem narrador use "mascote":true (não defina roupa, cabelo, pele nem tag nele). "style":{"tema":T} vale para o vídeo todo e "tema":T para uma cena; T: curioso|medicina|dinheiro|sorteio|sorte|casa|misterio|neon|historia. Para mudar no meio da cena: "trocas":[{"t":2.4,"tema":T,"tr":"circulo|flash|deslizar|nenhuma"}] (t relativo à cena). Fundo 3D avulso: "bgimg":"estudio|sala|loteria|cofre|bolas|laboratorio". Inclua #falacurioso nas hashtags.
 - actors[]: {"x","y"(pés),"h"(altura),"outfit":${idsOf(S.OUTFITS)},"hair":${idsOf(S.HAIRS)},"hat":${idsOf(S.HATS)},"glasses":true|${S.GLASSES.join('|')},"build"(corpo):${idsOf(S.BUILDS)},"species"(bichos e robôs):${idsOf(S.SPECIES)},${level < 2 ? `"beard":${idsOf(S.BEARDS)},"mustache":true|${S.MUSTACHES.join('|')},"freckles":true,"blush":true,"lashes":true,"earring":true,"mask":true,"scarf":"#hex","pants":"#hex","shoes":"#hex","sleeves":"#hex",` : '"pants":"#hex","shoes":"#hex",'}"skin":"nome ou #hex","hairc":"#hex","hatc":"#hex","color":"#hex"(roupa),"cape":true,"tag":"nome","anim":${idsOf(S.ANIMS)},"mood":${idsOf(S.MOODS)},"talk":[ini,fim],"seq":[{"t","anim","mood","look"(-1 a 1)}],"to":{"x","y","dur","move"} ou lista,"bubbles":[{"t","end","say":"até 4 palavras"} ou {"t","end","mark":${S.MARKS.join('|')}}],"hold":${idsOf(S.HOLDS)},"holdL":(mesmos itens),"holdT":"texto da placa","flip":true,"at","end","still":true}
   Valores típicos: y 1350–1560, h 420–560, x 150–930. Quem tem "to" anda sozinho (não use walk). Para sentar: anim sit com o mesmo y de chair/sofa/bed. skin pode ser um nome (${S.SKINS.join('|')}) ou #hex. VARIE o visual de cada personagem (build, species, skin, hair, outfit, cores) e prefira o cenário mais específico a "room".
 - props[]: {"type":${idsOf(nonEmoji)},"x","y","s"(tamanho),"color","t","at","anim":${S.PROP_ANIMS.join('|')},"alpha","front","rot","flip","to"}.
@@ -489,9 +490,12 @@ async function scene({ llm, maxTokens, tpm, story, script, index, instruction, .
   Object.assign(cena, { t0: 0, t1: dur });
   if (old.caption != null) cena.caption = old.caption;
   if (old.capT) cena.capT = old.capT;
+  for (const k of ['bgimg', 'bgcredit', 'tema', 'trocas']) delete cena[k];
   const st = fixStory({ style: { ...(story.style || {}) }, total: dur, scenes: [cena], sfx: [] }, '', { aspect: o.aspect });
   const done = st.scenes[0];
   done.t0 = old.t0; done.t1 = old.t1;
+  for (const k of ['bgimg', 'bgcredit', 'tema', 'trocas']) if (old[k] !== undefined) done[k] = old[k];
+  if (old.actors && old.actors[0] && old.actors[0].mascote && done.actors[0]) done.actors[0].mascote = true;
   done.props = [...done.props, ...(old.props || []).filter(p => p && p.type === 'photo')]; // imagens escolhidas à mão ficam
   const next = { ...story, scenes: story.scenes.map((s, i) => (i === index ? done : s)) };
   const errs = SCHEMA.validateStory(next).filter(i => i.level === 'erro' && String(i.path).startsWith(`scenes[${index}]`));

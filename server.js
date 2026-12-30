@@ -30,11 +30,12 @@ const STARTED = Date.now();
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.mjs': 'text/javascript', '.json': 'application/json; charset=utf-8', '.md': 'text/plain; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.sql': 'text/plain; charset=utf-8' };
 // Só estes arquivos são servidos pela web (lista permitida, sem diferenciar maiúsculas de minúsculas).
 // Tudo o mais (server.js, ai.js, dados, .dados/...) nunca sai daqui, mesmo em Windows e macOS.
-const PUBLIC_NAMES = ['home.html', 'index.html', 'docs.html', 'privacidade.html', 'termos.html', 'og.jpg', 'favicon.svg', 'css/ui.css', 'js/audio.js', 'js/auth.js', 'js/suporte.js', 'js/cupom.js', 'js/schema.js', 'js/guia.js', 'js/motor-extra.js', 'js/motor-extra2.js', 'js/personagens.js', 'js/cenarios.js', 'js/estudio.js', 'js/theme.js', 'exemplos/historia-teste.json', 'exemplos/historia-demo-v9.json', 'exemplos/historia-demo-16x9.json'];
+const PUBLIC_NAMES = ['home.html', 'index.html', 'docs.html', 'privacidade.html', 'termos.html', 'og.jpg', 'favicon.svg', 'css/ui.css', 'js/audio.js', 'js/auth.js', 'js/suporte.js', 'js/cupom.js', 'js/schema.js', 'js/guia.js', 'js/motor-extra.js', 'js/motor-extra2.js', 'js/personagens.js', 'js/cenarios.js', 'js/estudio.js', 'js/canal.js', 'js/theme.js', 'exemplos/historia-teste.json', 'exemplos/historia-demo-v9.json', 'exemplos/historia-demo-16x9.json'];
 const PUB = path.join(dir, 'public'); // tudo o que é servido pela web fica em public/
 const PUBLIC_MAP = new Map(); // nome em minúsculas -> caminho real
 for (const n of PUBLIC_NAMES) PUBLIC_MAP.set(n, path.join(PUB, n));
 PUBLIC_MAP.set('supabase-schema.sql', path.join(dir, 'database', 'supabase-schema.sql')); // o painel Admin copia este SQL
+try { for (const n of fs.readdirSync(path.join(PUB, 'bg'))) if (/^[a-z0-9-]+\.jpg$/i.test(n)) PUBLIC_MAP.set('bg/' + n.toLowerCase(), path.join(PUB, 'bg', n)); } catch {}
 try { for (const n of fs.readdirSync(path.join(PUB, 'looks'))) if (/^[a-z0-9-]+\.jpg$/i.test(n)) PUBLIC_MAP.set('looks/' + n.toLowerCase(), path.join(PUB, 'looks', n)); } catch {}
 
 /* ---------- dados ---------- */

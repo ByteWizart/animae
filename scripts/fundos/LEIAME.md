@@ -1,0 +1,4 @@
+# Fundos 3D (public/bg)
+
+Cenários renderizados com three.js. Para refazer: nesta pasta, `npm i three@0.170.0` e `python3 render.py` (precisa do Playwright).
+As imagens saem em `out/` (1296x2304, 20% maiores que a tela para a câmera poder se mover).
