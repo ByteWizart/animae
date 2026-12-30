@@ -385,3 +385,33 @@ Desinstalar o app apaga os dados de "Meus vídeos" e as chaves (use *Exportar da
 - **Temas próprios:** `"style": {"temas": {"meu": {"bgimg": "cofre", "look": "neon", "cor": "#ff5db1"}}}`.
 - **Fundos 3D:** `"bgimg"`: estudio, sala, loteria, cofre, bolas, laboratorio.
 - **Marca no vídeo:** `"style": {"canal": "@NomeDoCanal"}` ou `false` para tirar.
+
+## Criar fundo e animação no próprio JSON
+
+**Fundo 3D:** escreva a descrição em `style.fundos` e use o nome no `bgimg` da cena (ou de uma troca). Também dá para pôr a descrição direto no `bgimg`. Precisa de WebGL; sem ele aparece o cenário desenhado.
+
+```json
+"style": {"fundos": {"quarto": {"parede": "#4a6fb5", "tipoParede": "ripas", "chao": "#8a5530", "tipoChao": "madeira",
+  "itens": [{"tipo": "cama", "x": 230, "z": "meio"}, {"tipo": "janela", "x": 830, "y": 640, "ceu": "noite"}]}}}
+```
+
+| Campo | Valores |
+|---|---|
+| `parede` / `tipoParede` | cor / lisa, ripas, blocos, cortina |
+| `ceu` (no lugar da parede) | `["#topo", "#base"]`, com `estrelas: true` se quiser |
+| `chao` / `tipoChao` | cor / madeira, xadrez, liso, grama, areia |
+| `luz`, `luzes`, `semente` | força da luz; até 4 `{cor, x, y, z, forca}`; muda os detalhes sorteados |
+| `itens` (até 40) | `tipo`, `x` (0 a 1080), `y` (pendurados), `z` (fundo, meio, perto ou 7 a 30), `cor`, `tam`, `giro`, `texto` |
+
+Tipos: sofa, mesa, cadeira, cama, estante, armario, porta, tv, abajur, planta, tapete, palco, caixa, cubo, esfera, cilindro, cone, anel, coluna, moedas, ouro, bolas, globo, cofre, janela, cortina, quadro, prateleira, frasco, lampada, refletor, interrogacao, estrela, letreiro, arvore, pinheiro, nuvem, predio, montanha, pedra, sol, lua.
+
+**Animação:** escreva os quadros em `style.animacoes` e use o nome em `anim` (do personagem ou do `seq`).
+
+```json
+"style": {"animacoes": {"comemorar": {"dur": 0.8, "quadros": [
+  {"t": 0, "bracoE": 40, "bracoD": 40, "pulo": 0},
+  {"t": 0.4, "bracoE": 165, "bracoD": 165, "pulo": 3, "humor": "laugh"}]}}}
+```
+
+`dur` é o tempo de um ciclo; `repetir: false` para na última pose; `base` é a animação pronta usada no que você não definir.
+Ângulos em graus: `bracoE`, `bracoD` (0 abaixado, 90 aberto, 180 o mais alto), `cotoveloE`, `cotoveloD`, `pernaE`, `pernaD`, `joelhoE`, `joelhoD`, `tronco`, `cabeca`, `giro`. `pulo`, `lado` e `quadril` são medidos em quartos de cabeça; `achatar` 1 é o normal.

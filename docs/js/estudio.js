@@ -201,8 +201,8 @@
     const i = sceneAt(time), s = cur(); if (!s) return;
     $('edtl').querySelectorAll('button').forEach(b => b.setAttribute('aria-current', +b.dataset.i === i ? 'true' : 'false'));
     $('edtime').value = Math.round(time / Math.max(.01, story.total) * 1000);
-    $('edbg').innerHTML = '<option value="">Desenho do cenário</option>' + Object.entries(BGS).map(([v, t]) => `<option value="${v}">3D: ${t}</option>`).join('') + (s.bgimg && !BGS[s.bgimg] ? `<option value="${x(s.bgimg)}">Imagem escolhida</option>` : '');
-    $('edbg').value = s.bgimg || '';
+    $('edbg').innerHTML = '<option value="">Desenho do cenário</option>' + Object.entries(BGS).map(([v, t]) => `<option value="${v}">3D: ${t}</option>`).join('') + (s.bgimg && !BGS[s.bgimg] ? `<option value="${typeof s.bgimg === 'string' ? x(s.bgimg) : '__json'}">${typeof s.bgimg === 'string' && s.bgimg.startsWith('/') ? 'Imagem escolhida' : 'Fundo criado no JSON'}</option>` : '');
+    $('edbg').value = typeof s.bgimg === 'object' && s.bgimg ? '__json' : s.bgimg || '';
     if (document.activeElement !== $('edcap')) $('edcap').value = s.caption || '';
     if (document.activeElement !== $('edtitle')) $('edtitle').value = (s.title && s.title.t) || '';
   }
@@ -250,7 +250,7 @@
   $('edsize').oninput = () => { if (!sel) return; if (!sizing) { remember(); sizing = true; } if (sel.actor) { sel.o.h = +$('edsize').value; sel.o.manual = true; } else sel.o.s = +$('edsize').value; show(); paint(); };
   $('edsize').onchange = () => { sizing = false; draftSoon(); };
   $('edbg').onchange = async () => {
-    const v = $('edbg').value; if (!readStory()) return;
+    const v = $('edbg').value; if (v === '__json' || !readStory()) return;
     change(() => { const s = cur(); delete s.bgcredit; if (v) s.bgimg = v; else delete s.bgimg; });
     await preloadIcons(story); paint();
   };

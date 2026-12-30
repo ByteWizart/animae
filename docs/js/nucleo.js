@@ -527,7 +527,8 @@ const SCHEMA_MOD = (() => { const module = { exports: {} }, exports = module.exp
         const q = `${p}.actors[${j}]`;
         if (!num(a.x) || !num(a.y)) E(q, '"x" e "y" (posição dos pés) devem ser números.');
         else if ((a.x < -150 || a.x > 1230) && !a.to) W(q, `Personagem fora da tela (x=${a.x}); só use isso para entrar/sair andando.`);
-        oneOf(`${q}.anim`, a.anim, SET.anim, 'Animação');
+        const own = (st.style && st.style.animacoes) || {}, animOk = v => (v && typeof v === 'object') || Object.prototype.hasOwnProperty.call(own, v);
+        if (!animOk(a.anim)) oneOf(`${q}.anim`, a.anim, SET.anim, 'Animação');
         oneOf(`${q}.mood`, a.mood, SET.mood, 'Humor');
         oneOf(`${q}.outfit`, a.outfit, SET.outfit, 'Roupa');
         oneOf(`${q}.hair`, a.hair, SET.hair, 'Cabelo');
@@ -535,7 +536,7 @@ const SCHEMA_MOD = (() => { const module = { exports: {} }, exports = module.exp
         oneOf(`${q}.build`, a.build, SET.build, 'Corpo'); oneOf(`${q}.species`, a.species, SET.species, 'Espécie'); oneOf(`${q}.beard`, a.beard, SET.beard, 'Barba');
         if (a.mustache !== undefined && a.mustache !== true) oneOf(`${q}.mustache`, a.mustache, SET.mustache, 'Bigode'); if (typeof a.glasses === 'string') oneOf(`${q}.glasses`, a.glasses, SET.glasses, 'Óculos');
         oneOf(`${q}.hold`, a.hold, SET.hold, 'Item');
-        (a.seq || []).forEach((k, n) => { if (!num(k.t)) E(`${q}.seq[${n}]`, 'Cada passo de "seq" precisa de "t".'); oneOf(`${q}.seq[${n}].anim`, k.anim, SET.anim, 'Animação'); oneOf(`${q}.seq[${n}].mood`, k.mood, SET.mood, 'Humor'); });
+        (a.seq || []).forEach((k, n) => { if (!num(k.t)) E(`${q}.seq[${n}]`, 'Cada passo de "seq" precisa de "t".'); if (!animOk(k.anim)) oneOf(`${q}.seq[${n}].anim`, k.anim, SET.anim, 'Animação'); oneOf(`${q}.seq[${n}].mood`, k.mood, SET.mood, 'Humor'); });
         (a.bubbles || []).forEach((b, n) => { if (b.mark !== undefined) oneOf(`${q}.bubbles[${n}].mark`, b.mark, SET.mark, 'Marca'); if (b.say && String(b.say).split(/\s+/).length > 5) W(`${q}.bubbles[${n}]`, 'Balão com mais de 5 palavras fica apertado.'); });
       });
       (s.props || []).forEach((pr, j) => {
@@ -649,7 +650,9 @@ function catalogText(level) {
 - tr (transição de entrada da cena): ${idsOf(S.TRANSITIONS)}
 - fx (lista): ${idsOf(S.FX)}. tint: "#rrggbbaa". Efeitos escuros ou agressivos (glitch, lightning, fog, rain) pedem moderação.
 - look (estilo): ${idsOf(S.LOOKS)}. Pode usar "look" numa cena só, para flashback ou sonho.
-- CANAL Fala Curioso: no personagem narrador use "mascote":true (não defina roupa, cabelo, pele nem tag nele). "style":{"tema":T} vale para o vídeo todo e "tema":T para uma cena; T: curioso|medicina|dinheiro|sorteio|sorte|casa|misterio|neon|historia. Para mudar no meio da cena: "trocas":[{"t":2.4,"tema":T,"tr":"circulo|flash|deslizar|nenhuma"}] (t relativo à cena). Fundo 3D avulso: "bgimg":"estudio|sala|loteria|cofre|bolas|laboratorio". Inclua #falacurioso nas hashtags.
+${level < 2 ? `- CRIAR FUNDO 3D (quando nenhum pronto servir): "bgimg":{"parede":"#hex","tipoParede":"lisa|ripas|blocos|cortina","chao":"#hex","tipoChao":"madeira|xadrez|liso|grama|areia","itens":[{"tipo":T,"x":0-1080,"y":px(só pendurados),"z":"fundo|meio|perto","cor":"#hex","tam":1}]}; para céu aberto use "ceu":["#topo","#base"] em vez de parede. T: sofa|mesa|cadeira|cama|estante|armario|porta|tv|abajur|planta|tapete|palco|caixa|cubo|esfera|cilindro|cone|anel|coluna|moedas|ouro|bolas|globo|cofre|janela|cortina|quadro|prateleira|frasco|lampada|refletor|interrogacao|estrela|letreiro("texto")|arvore|pinheiro|nuvem|predio|montanha|pedra|sol|lua. Deixe o centro livre para o personagem.
+- CRIAR ANIMAÇÃO: "style":{"animacoes":{"nome":{"dur":1,"repetir":true,"quadros":[{"t":0,"bracoD":150,"cotoveloD":20,"pulo":0},{"t":0.5,"bracoD":60,"pulo":2}]}}} e use "anim":"nome". Graus: bracoE/bracoD (0 abaixado, 90 aberto, 180 alto), cotoveloE/D, pernaE/D, joelhoE/D, tronco, cabeca, giro; pulo e lado em cabeças/4; achatar (1 normal).
+` : ''}- CANAL Fala Curioso: no personagem narrador use "mascote":true (não defina roupa, cabelo, pele nem tag nele). "style":{"tema":T} vale para o vídeo todo e "tema":T para uma cena; T: curioso|medicina|dinheiro|sorteio|sorte|casa|misterio|neon|historia. Para mudar no meio da cena: "trocas":[{"t":2.4,"tema":T,"tr":"circulo|flash|deslizar|nenhuma"}] (t relativo à cena). Fundo 3D avulso: "bgimg":"estudio|sala|loteria|cofre|bolas|laboratorio". Inclua #falacurioso nas hashtags.
 - actors[]: {"x","y"(pés),"h"(altura),"outfit":${idsOf(S.OUTFITS)},"hair":${idsOf(S.HAIRS)},"hat":${idsOf(S.HATS)},"glasses":true|${S.GLASSES.join('|')},"build"(corpo):${idsOf(S.BUILDS)},"species"(bichos e robôs):${idsOf(S.SPECIES)},${level < 2 ? `"beard":${idsOf(S.BEARDS)},"mustache":true|${S.MUSTACHES.join('|')},"freckles":true,"blush":true,"lashes":true,"earring":true,"mask":true,"scarf":"#hex","pants":"#hex","shoes":"#hex","sleeves":"#hex",` : '"pants":"#hex","shoes":"#hex",'}"skin":"nome ou #hex","hairc":"#hex","hatc":"#hex","color":"#hex"(roupa),"cape":true,"tag":"nome","anim":${idsOf(S.ANIMS)},"mood":${idsOf(S.MOODS)},"talk":[ini,fim],"seq":[{"t","anim","mood","look"(-1 a 1)}],"to":{"x","y","dur","move"} ou lista,"bubbles":[{"t","end","say":"até 4 palavras"} ou {"t","end","mark":${S.MARKS.join('|')}}],"hold":${idsOf(S.HOLDS)},"holdL":(mesmos itens),"holdT":"texto da placa","flip":true,"at","end","still":true}
   Valores típicos: y 1350–1560, h 420–560, x 150–930. Quem tem "to" anda sozinho (não use walk). Para sentar: anim sit com o mesmo y de chair/sofa/bed. skin pode ser um nome (${S.SKINS.join('|')}) ou #hex. VARIE o visual de cada personagem (build, species, skin, hair, outfit, cores) e prefira o cenário mais específico a "room".
 - props[]: {"type":${idsOf(nonEmoji)},"x","y","s"(tamanho),"color","t","at","anim":${S.PROP_ANIMS.join('|')},"alpha","front","rot","flip","to"}.
@@ -770,6 +773,8 @@ function fixStory(st, look, ctx) {
   if (!st || typeof st !== 'object' || !Array.isArray(st.scenes)) return st;
   coerceNums(st);
   const SET = SCHEMA.SET;
+  const mine = isObj(st.style) && isObj(st.style.animacoes) ? st.style.animacoes : {}; // animações criadas no próprio JSON
+  const animOk = v => isObj(v) || SET.anim.has(v) || Object.prototype.hasOwnProperty.call(mine, v);
   const land = (ctx && ctx.aspect === '16:9') || (isObj(st.style) && st.style.aspect === '16:9'); // formato horizontal: tela de 1920x1080
   let cur = 0;
   st.scenes = st.scenes.filter(s => s && typeof s === 'object').map(s => {
@@ -785,10 +790,10 @@ function fixStory(st, look, ctx) {
       if (!(Array.isArray(a.talk) && a.talk.length === 2 && a.talk.every(n => typeof n === 'number'))) delete a.talk;
       if (a.to && typeof a.to !== 'object') delete a.to;
       if (typeof a.h !== 'number') a.h = land ? 400 : 520;
-      if (a.anim && !SET.anim.has(a.anim)) a.anim = 'idle';
+      if (a.anim && !animOk(a.anim)) a.anim = 'idle';
       if (a.mood && !SET.mood.has(a.mood)) delete a.mood;
       for (const [k, set] of [['outfit', SET.outfit], ['hair', SET.hair], ['hat', SET.hat], ['hold', SET.hold], ['holdL', SET.hold]]) if (a[k] && !set.has(a[k])) delete a[k];
-      a.seq.forEach(q => { if (q.anim && !SET.anim.has(q.anim)) delete q.anim; if (q.mood && !SET.mood.has(q.mood)) delete q.mood; });
+      a.seq.forEach(q => { if (q.anim && !animOk(q.anim)) delete q.anim; if (q.mood && !SET.mood.has(q.mood)) delete q.mood; });
       a.bubbles.forEach(q => { if (q.say) q.say = String(q.say).split(/\s+/).slice(0, 4).join(' '); if (q.mark && !SET.mark.has(q.mark)) q.mark = '!'; });
       if (a.tag != null) a.tag = String(a.tag).slice(0, 14);
       if (!a.to && (a.x < -150 || a.x > (land ? 2070 : 1230))) a.x = Math.min(land ? 1800 : 960, Math.max(120, a.x));
