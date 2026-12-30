@@ -40,10 +40,29 @@
     c.save(); c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, p.frame !== false ? 18 : 0); if (p.frame !== false) c.clip();
     c.filter = FILT[look] || 'none'; c.imageSmoothingEnabled = look !== 'pixel'; c.drawImage(e.img, -w / 2, -h / 2, w, h); c.restore();
   };
+  // fundo 3D: "bgimg" na cena é o nome de um cenário pronto (pasta bg/) ou uma imagem do banco
+  const BGS = { estudio: 'Estúdio Fala Curioso', sala: 'Sala com fogos', loteria: 'Estúdio de sorteio', cofre: 'Cofre com ouro', bolas: 'Bolas numeradas', laboratorio: 'Laboratório' };
+  const bgSrc = v => BGS[v] ? 'bg/' + v + '.jpg' : /^\/api\/media\/file\/[a-f0-9]{40}\.(png|jpg|webp)$/.test(v || '') ? v : '';
+  const TONED = new Map();
+  function toned(e, src, look) {
+    if (look === 'cartoon' || !FILT[look]) return e.img;
+    const k = src + '|' + look; let q = TONED.get(k);
+    if (!q) { q = document.createElement('canvas'); q.width = e.img.width; q.height = e.img.height; const g = q.getContext('2d'); g.filter = FILT[look]; g.drawImage(e.img, 0, 0); TONED.set(k, q); }
+    return q;
+  }
+  const baseScenery = scenery;
+  scenery = function (s, t) {
+    const src = bgSrc(s.bgimg), e = src && pic(src);
+    if (!e || !e.ok) return baseScenery(s, t);
+    // cobre a tela com 20% de folga para a câmera poder aproximar e tremer sem mostrar borda
+    const k = Math.max(W * 1.2 / e.img.width, H * 1.2 / e.img.height), w = e.img.width * k, h = e.img.height * k;
+    c.drawImage(toned(e, src, s.look || (story.style || {}).look || DEFLOOK), (W - w) / 2, (H - h) / 2, w, h);
+  };
   const basePreload = preloadIcons;
   preloadIcons = async function (st) {
     await basePreload(st);
     const list = [];
+    arr(st && st.scenes).forEach(sc => { const b = sc && bgSrc(sc.bgimg); if (b) list.push(pic(b)); });
     arr(st && st.scenes).forEach(sc => arr(sc && sc.props).forEach(p => { if (p && p.type === 'photo' && p.src) list.push(pic(p.src)); }));
     await Promise.all(list.map(e => (e.ok || e.fail) ? 0 : new Promise(res => { const t = setTimeout(res, 12000), f = () => { clearTimeout(t); res(); }; e.img.addEventListener('load', f); e.img.addEventListener('error', f); })));
   };
@@ -127,6 +146,7 @@
 <div class="muted" id="edinfo">Toque em um personagem ou objeto na prévia e arraste.</div>
 <div id="edsel" hidden><label class="fld">Tamanho<input type="range" id="edsize" min="40" max="1200"></label>
 <div class="row"><button type="button" class="sec sm" id="eddup">Duplicar</button><button type="button" class="sec sm" id="edflip">Virar</button><button type="button" class="sec sm" id="eddel">Apagar</button></div></div>
+<label class="fld">Fundo desta cena<select id="edbg"></select></label>
 <label class="fld">Legenda desta cena<textarea id="edcap" rows="2"></textarea></label>
 <label class="fld">Título na tela<input type="text" id="edtitle" maxlength="30"></label>
 <label class="fld">Refazer só esta cena (a IA mantém a fala e o tempo)<input type="text" id="edask" maxlength="600" placeholder="Ex.: aproxime no rosto e afaste os personagens"></label>
@@ -134,6 +154,7 @@
 <details class="more" id="med"><summary>Adicionar imagem, ícone ou item de jogo</summary><div class="in">
 <div class="row"><label class="fld">Fonte<select id="msrc"><option value="openmoji">OpenMoji (traço preto)</option><option value="iconify">Iconify (colorido)</option><option value="pexels">Pexels (fotos)</option><option value="pixabay">Pixabay (fotos e desenhos)</option><option value="lib">Minhas imagens</option></select></label>
 <label class="fld grow">Procurar<input type="text" id="mq" maxlength="60" placeholder="ícones: em inglês (rocket)"></label><button type="button" class="sec" id="mgo">Buscar</button></div>
+<label class="chk"><input type="checkbox" id="masbg"> Usar a imagem tocada como fundo da cena</label>
 <div class="medg" id="mres"></div><div class="muted" id="mmsg"></div>
 <div class="row"><label class="fld">Itens do Kenney (kenney.nl, CC0)<input type="file" id="mkenney" accept="image/png,image/jpeg,image/webp" multiple></label>
 <label class="fld">Imagem sua<input type="file" id="mown" accept="image/png,image/jpeg,image/webp" multiple></label></div>
@@ -180,6 +201,8 @@
     const i = sceneAt(time), s = cur(); if (!s) return;
     $('edtl').querySelectorAll('button').forEach(b => b.setAttribute('aria-current', +b.dataset.i === i ? 'true' : 'false'));
     $('edtime').value = Math.round(time / Math.max(.01, story.total) * 1000);
+    $('edbg').innerHTML = '<option value="">Desenho do cenário</option>' + Object.entries(BGS).map(([v, t]) => `<option value="${v}">3D: ${t}</option>`).join('') + (s.bgimg && !BGS[s.bgimg] ? `<option value="${x(s.bgimg)}">Imagem escolhida</option>` : '');
+    $('edbg').value = s.bgimg || '';
     if (document.activeElement !== $('edcap')) $('edcap').value = s.caption || '';
     if (document.activeElement !== $('edtitle')) $('edtitle').value = (s.title && s.title.t) || '';
   }
@@ -226,6 +249,11 @@
   let sizing = false;
   $('edsize').oninput = () => { if (!sel) return; if (!sizing) { remember(); sizing = true; } if (sel.actor) { sel.o.h = +$('edsize').value; sel.o.manual = true; } else sel.o.s = +$('edsize').value; show(); paint(); };
   $('edsize').onchange = () => { sizing = false; draftSoon(); };
+  $('edbg').onchange = async () => {
+    const v = $('edbg').value; if (!readStory()) return;
+    change(() => { const s = cur(); delete s.bgcredit; if (v) s.bgimg = v; else delete s.bgimg; });
+    await preloadIcons(story); paint();
+  };
   $('eddel').onclick = () => { if (!sel) return; change(() => { const s = cur(), k = sel.actor ? 'actors' : 'props'; s[k] = arr(s[k]).filter(o => o !== sel.o); sel = null; $('edsel').hidden = true; }); };
   $('eddup').onclick = () => { if (!sel) return; change(() => { const s = cur(), k = sel.actor ? 'actors' : 'props', n = JSON.parse(JSON.stringify(sel.o)); move(n, 90, 40); if (sel.actor) n.manual = true; s[k].push(n); sel = { o: n, actor: sel.actor, scene: sceneAt(time) }; }); };
   $('edflip').onclick = () => { if (sel) change(() => { sel.o.flip = !sel.o.flip; }); };
@@ -275,6 +303,11 @@
     try {
       const land = ASP === '16:9', base = { x: land ? 960 : 540, y: land ? 400 : 620, at: Math.max(0, +(local() - .5).toFixed(2)), anim: 'pop' };
       let prop;
+      if ($('masbg').checked && m.kind !== 'icon') {
+        if (m.token) { msg('Baixando...'); m = await call('/api/media/save', { token: m.token }); }
+        change(() => { const s = cur(); s.bgimg = m.src; if (m.source === 'Seu arquivo') delete s.bgcredit; else s.bgcredit = creditOf(m); });
+        await preloadIcons(story); syncScene(); paint(); return msg('Colocada como fundo desta cena.');
+      }
       if (m.kind === 'icon') prop = { type: 'icon', id: m.id, s: 300, ...base };
       else {
         if (m.token) { msg('Baixando...'); m = await call('/api/media/save', { token: m.token }); }

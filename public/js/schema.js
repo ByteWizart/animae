@@ -406,6 +406,10 @@
     L('none', 'Sem música', 'Só voz e efeitos.'),
   ];
   const SCENE_FEATURES = [
+    L('mascote', 'Mascote Fala Curioso', 'O canal é o Fala Curioso e tem um mascote fixo. No personagem narrador ponha "mascote":true (não defina roupa, cabelo, pele nem tag nele) e use-o em todas as cenas. Inclua #falacurioso nas hashtags.'),
+    L('tema', 'Tema do canal', '"style":{"tema":"curioso"} vale para o vídeo todo; "tema" na cena vale para ela. Temas: curioso (estúdio roxo), medicina, dinheiro, sorteio, sorte, casa, misterio, neon, historia. Cada um traz fundo, estilo e cor de destaque.'),
+    L('trocas', 'Troca de tema no meio da cena', 'Na cena: "trocas":[{"t":2.4,"tema":"dinheiro","tr":"circulo|flash|deslizar|nenhuma"}] muda o tema nesse instante (t relativo à cena). Pode trocar só um item: {"t":3,"bgimg":"bolas"} ou {"t":3,"look":"noir"}. Use nas viradas do roteiro.'),
+    L('bgimg', 'Fundo 3D', 'Na cena: "bgimg":"estudio|sala|loteria|cofre|bolas|laboratorio" troca o desenho do cenário por um fundo 3D pronto (sala com fogos, estúdio de sorteio, cofre com ouro, bolas de loteria, laboratório). Mantenha "scenery" como reserva. Use quando o tema combinar.'),
     L('title', 'Título animado', 'Na cena: "title":{"t":"TEXTO","anim":"slam|rise|type|pulse","at":0.3,"y":0.25,"size":150,"color":"#ffd93b","end":4}. Palavras de impacto, perguntas, números.'),
     L('lower', 'Terceiro inferior', 'Na cena: "lower":{"t":"Nome","sub":"cargo ou local","at":0.5,"end":4,"color":"#e23b3b"}. Identifica pessoa, lugar ou data (estilo telejornal).'),
     L('spot', 'Holofote', 'Na cena: "spot":{"x":540,"y":900,"r":380,"a":0.8} escurece tudo menos um círculo; "follow":0 segue o personagem 0. Foco dramático.'),

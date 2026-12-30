@@ -416,6 +416,10 @@ const SCHEMA_MOD = (() => { const module = { exports: {} }, exports = module.exp
     L('none', 'Sem música', 'Só voz e efeitos.'),
   ];
   const SCENE_FEATURES = [
+    L('mascote', 'Mascote Fala Curioso', 'O canal é o Fala Curioso e tem um mascote fixo. No personagem narrador ponha "mascote":true (não defina roupa, cabelo, pele nem tag nele) e use-o em todas as cenas. Inclua #falacurioso nas hashtags.'),
+    L('tema', 'Tema do canal', '"style":{"tema":"curioso"} vale para o vídeo todo; "tema" na cena vale para ela. Temas: curioso (estúdio roxo), medicina, dinheiro, sorteio, sorte, casa, misterio, neon, historia. Cada um traz fundo, estilo e cor de destaque.'),
+    L('trocas', 'Troca de tema no meio da cena', 'Na cena: "trocas":[{"t":2.4,"tema":"dinheiro","tr":"circulo|flash|deslizar|nenhuma"}] muda o tema nesse instante (t relativo à cena). Pode trocar só um item: {"t":3,"bgimg":"bolas"} ou {"t":3,"look":"noir"}. Use nas viradas do roteiro.'),
+    L('bgimg', 'Fundo 3D', 'Na cena: "bgimg":"estudio|sala|loteria|cofre|bolas|laboratorio" troca o desenho do cenário por um fundo 3D pronto (sala com fogos, estúdio de sorteio, cofre com ouro, bolas de loteria, laboratório). Mantenha "scenery" como reserva. Use quando o tema combinar.'),
     L('title', 'Título animado', 'Na cena: "title":{"t":"TEXTO","anim":"slam|rise|type|pulse","at":0.3,"y":0.25,"size":150,"color":"#ffd93b","end":4}. Palavras de impacto, perguntas, números.'),
     L('lower', 'Terceiro inferior', 'Na cena: "lower":{"t":"Nome","sub":"cargo ou local","at":0.5,"end":4,"color":"#e23b3b"}. Identifica pessoa, lugar ou data (estilo telejornal).'),
     L('spot', 'Holofote', 'Na cena: "spot":{"x":540,"y":900,"r":380,"a":0.8} escurece tudo menos um círculo; "follow":0 segue o personagem 0. Foco dramático.'),
@@ -645,6 +649,7 @@ function catalogText(level) {
 - tr (transição de entrada da cena): ${idsOf(S.TRANSITIONS)}
 - fx (lista): ${idsOf(S.FX)}. tint: "#rrggbbaa". Efeitos escuros ou agressivos (glitch, lightning, fog, rain) pedem moderação.
 - look (estilo): ${idsOf(S.LOOKS)}. Pode usar "look" numa cena só, para flashback ou sonho.
+- CANAL Fala Curioso: no personagem narrador use "mascote":true (não defina roupa, cabelo, pele nem tag nele). "style":{"tema":T} vale para o vídeo todo e "tema":T para uma cena; T: curioso|medicina|dinheiro|sorteio|sorte|casa|misterio|neon|historia. Para mudar no meio da cena: "trocas":[{"t":2.4,"tema":T,"tr":"circulo|flash|deslizar|nenhuma"}] (t relativo à cena). Fundo 3D avulso: "bgimg":"estudio|sala|loteria|cofre|bolas|laboratorio". Inclua #falacurioso nas hashtags.
 - actors[]: {"x","y"(pés),"h"(altura),"outfit":${idsOf(S.OUTFITS)},"hair":${idsOf(S.HAIRS)},"hat":${idsOf(S.HATS)},"glasses":true|${S.GLASSES.join('|')},"build"(corpo):${idsOf(S.BUILDS)},"species"(bichos e robôs):${idsOf(S.SPECIES)},${level < 2 ? `"beard":${idsOf(S.BEARDS)},"mustache":true|${S.MUSTACHES.join('|')},"freckles":true,"blush":true,"lashes":true,"earring":true,"mask":true,"scarf":"#hex","pants":"#hex","shoes":"#hex","sleeves":"#hex",` : '"pants":"#hex","shoes":"#hex",'}"skin":"nome ou #hex","hairc":"#hex","hatc":"#hex","color":"#hex"(roupa),"cape":true,"tag":"nome","anim":${idsOf(S.ANIMS)},"mood":${idsOf(S.MOODS)},"talk":[ini,fim],"seq":[{"t","anim","mood","look"(-1 a 1)}],"to":{"x","y","dur","move"} ou lista,"bubbles":[{"t","end","say":"até 4 palavras"} ou {"t","end","mark":${S.MARKS.join('|')}}],"hold":${idsOf(S.HOLDS)},"holdL":(mesmos itens),"holdT":"texto da placa","flip":true,"at","end","still":true}
   Valores típicos: y 1350–1560, h 420–560, x 150–930. Quem tem "to" anda sozinho (não use walk). Para sentar: anim sit com o mesmo y de chair/sofa/bed. skin pode ser um nome (${S.SKINS.join('|')}) ou #hex. VARIE o visual de cada personagem (build, species, skin, hair, outfit, cores) e prefira o cenário mais específico a "room".
 - props[]: {"type":${idsOf(nonEmoji)},"x","y","s"(tamanho),"color","t","at","anim":${S.PROP_ANIMS.join('|')},"alpha","front","rot","flip","to"}.
@@ -1060,9 +1065,12 @@ async function scene({ llm, maxTokens, tpm, story, script, index, instruction, .
   Object.assign(cena, { t0: 0, t1: dur });
   if (old.caption != null) cena.caption = old.caption;
   if (old.capT) cena.capT = old.capT;
+  for (const k of ['bgimg', 'bgcredit', 'tema', 'trocas']) delete cena[k];
   const st = fixStory({ style: { ...(story.style || {}) }, total: dur, scenes: [cena], sfx: [] }, '', { aspect: o.aspect });
   const done = st.scenes[0];
   done.t0 = old.t0; done.t1 = old.t1;
+  for (const k of ['bgimg', 'bgcredit', 'tema', 'trocas']) if (old[k] !== undefined) done[k] = old[k];
+  if (old.actors && old.actors[0] && old.actors[0].mascote && done.actors[0]) done.actors[0].mascote = true;
   done.props = [...done.props, ...(old.props || []).filter(p => p && p.type === 'photo')]; // imagens escolhidas à mão ficam
   const next = { ...story, scenes: story.scenes.map((s, i) => (i === index ? done : s)) };
   const errs = SCHEMA.validateStory(next).filter(i => i.level === 'erro' && String(i.path).startsWith(`scenes[${index}]`));
