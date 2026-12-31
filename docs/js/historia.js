@@ -93,26 +93,43 @@
 
   /* ---------- tempos a partir da voz ---------- */
   const originais = new WeakMap(); // voz já com as pausas -> voz como foi gravada
+  /* Acha onde cada frase começa: escolhe, entre as pausas da voz, o conjunto que dá a cada frase uma duração coerente
+     com o seu tamanho (programação dinâmica). Onde o narrador emenda duas frases, aceita um corte no meio da fala. */
+  const silabas = t => palavras(t).reduce((a, w) => a + (/\d/.test(w) ? 2 * w.replace(/\D/g, '').length : Math.max(1, (w.toLowerCase().match(/[aeiouáéíóúâêôãõàü]+/g) || []).length)), 0);
   function linhasDaVoz(h, buf) {
     let fala = analyzeVoice(buf).speech;
     if (!fala.length) fala = [[.1, Math.max(.5, buf.duration - .1)]];
-    const ini = fala[0][0], fim = fala[fala.length - 1][1];
-    const vaos = []; for (let i = 1; i < fala.length; i++) if (fala[i][0] - fala[i - 1][1] >= .08) vaos.push([fala[i - 1][1], fala[i][0]]);
-    const pesos = h.linhas.map(l => l.length + 6), T = [];
-    let desde = ini, resta = pesos.reduce((a, b) => a + b, 0), j = 0;
-    for (let i = 0; i < h.linhas.length - 1; i++) {
-      const meta = desde + (fim - desde) * pesos[i] / resta;
-      let melhor = -1, nota = 1e9;
-      for (let k = j; k < vaos.length; k++) {
-        const meio = (vaos[k][0] + vaos[k][1]) / 2; if (meio <= desde + .25) continue; if (meio > meta + 1.6) break;
-        const n = Math.abs(meio - meta) - 2.2 * Math.min(.6, vaos[k][1] - vaos[k][0]);
-        if (n < nota) { nota = n; melhor = k; }
+    const ini = fala[0][0], fim = fala[fala.length - 1][1], N = h.linhas.length;
+    // candidatos: [fim de uma frase, começo da próxima, custo]
+    const cand = [];
+    fala.forEach(([a, z], i) => {
+      for (let x = a + .25; x < z - .2; x += .1) cand.push([x, x, 1.6]);
+      if (i + 1 < fala.length) cand.push([z, fala[i + 1][0], -3 * Math.min(.5, fala[i + 1][0] - z)]);
+    });
+    const pesos = h.linhas.map(l => silabas(l) + 1.2);
+    const falado = fala.reduce((a, [x, z]) => a + z - x, 0), ritmo = falado / pesos.reduce((a, b) => a + b, 0);
+    // tempo de fala (sem os silêncios) desde o começo até o instante x
+    const ate = x => fala.reduce((a, [p, q]) => a + Math.max(0, Math.min(q, x) - p), 0);
+    const C = [[ini, ini, 0], ...cand, [fim, fim, 0]], F = C.map(c => [ate(c[0]), ate(c[1])]), K = C.length, U = K - 1;
+    const custo = (j, k, e) => { const d = F[k][0] - F[j][1]; return d <= .15 ? 1e9 : 3 * (d - e) * (d - e) / (e + .25); };
+    let ant = new Float64Array(K).fill(Infinity); ant[0] = 0;
+    const de = [];
+    for (let i = 0; i < N; i++) {
+      const e = ritmo * pesos[i], atual = new Float64Array(K).fill(Infinity), volta = new Int32Array(K).fill(-1);
+      for (let k = 1; k < K; k++) {
+        if ((i === N - 1) !== (k === U)) continue;
+        for (let j = k - 1; j >= 0; j--) {
+          if (F[k][0] - F[j][1] > 3 * e + 4) break;
+          if (ant[j] === Infinity) continue;
+          const v = ant[j] + custo(j, k, e) + C[k][2];
+          if (v < atual[k]) { atual[k] = v; volta[k] = j; }
+        }
       }
-      if (melhor >= 0) { T.push([desde, vaos[melhor][0]]); desde = vaos[melhor][1]; j = melhor + 1; }
-      else { T.push([desde, meta]); desde = meta; }
-      resta -= pesos[i];
+      de.push(volta); ant = atual;
     }
-    T.push([desde, Math.max(desde + .4, fim)]);
+    const T = [];
+    if (de[N - 1][U] >= 0) for (let i = N - 1, k = U; i >= 0; i--) { const j = de[i][k]; T.unshift([C[j][1], C[k][0]]); k = j; }
+    else { let t = ini; for (const w of pesos) { const d = (fim - ini) * w / pesos.reduce((a, b) => a + b, 0); T.push([t, t + d]); t += d; } } // voz curta demais para o roteiro
     return T.map(x => [r2(x[0]), r2(x[1])]);
   }
   /* coloca silêncio na voz depois das linhas que pedem ação sem fala */
