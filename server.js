@@ -30,7 +30,7 @@ const STARTED = Date.now();
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.mjs': 'text/javascript', '.json': 'application/json; charset=utf-8', '.md': 'text/plain; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.sql': 'text/plain; charset=utf-8' };
 // Só estes arquivos são servidos pela web (lista permitida, sem diferenciar maiúsculas de minúsculas).
 // Tudo o mais (server.js, ai.js, dados, .dados/...) nunca sai daqui, mesmo em Windows e macOS.
-const PUBLIC_NAMES = ['home.html', 'index.html', 'docs.html', 'privacidade.html', 'termos.html', 'og.jpg', 'favicon.svg', 'css/ui.css', 'js/audio.js', 'js/auth.js', 'js/suporte.js', 'js/cupom.js', 'js/schema.js', 'js/guia.js', 'js/motor-extra.js', 'js/motor-extra2.js', 'js/personagens.js', 'js/cenarios.js', 'js/estudio.js', 'js/criar.js', 'js/modo3d.js', 'js/liso.js', 'js/canal.js', 'vendor/fundo3d.js', 'vendor/mp4-muxer.js', 'js/theme.js', 'exemplos/historia-teste.json', 'exemplos/historia-demo-v9.json', 'exemplos/historia-demo-16x9.json'];
+const PUBLIC_NAMES = ['home.html', 'index.html', 'docs.html', 'privacidade.html', 'termos.html', 'og.jpg', 'favicon.svg', 'css/ui.css', 'js/audio.js', 'js/auth.js', 'js/suporte.js', 'js/cupom.js', 'js/schema.js', 'js/guia.js', 'js/motor-extra.js', 'js/motor-extra2.js', 'js/personagens.js', 'js/cenarios.js', 'js/estudio.js', 'js/criar.js', 'js/modo3d.js', 'js/liso.js', 'js/historia.js', 'js/historia-guia.js', 'historia-exemplo.json', 'js/canal.js', 'vendor/fundo3d.js', 'vendor/mp4-muxer.js', 'js/theme.js', 'exemplos/historia-teste.json', 'exemplos/historia-demo-v9.json', 'exemplos/historia-demo-16x9.json'];
 const PUB = path.join(dir, 'public'); // tudo o que é servido pela web fica em public/
 const PUBLIC_MAP = new Map(); // nome em minúsculas -> caminho real
 for (const n of PUBLIC_NAMES) PUBLIC_MAP.set(n, path.join(PUB, n));
@@ -886,7 +886,7 @@ async function api(req, res, p) {
       } catch (e) { if (gt) gRefund('tts'); throw e; } finally { if (busy) ttsBusy--; if (!done) { refund(); if (cr) cr.refund(); } }
     }
     const aiOp = p.startsWith('/api/ai/') ? p.slice(8) : '';
-    if (m === 'POST' && ['generate', 'refine', 'ideas', 'review', 'translate', 'fit', 'hooks', 'scene'].includes(aiOp)) {
+    if (m === 'POST' && ['generate', 'refine', 'ideas', 'review', 'translate', 'fit', 'hooks', 'scene', 'historia'].includes(aiOp)) {
       const lg = await needLogin(req, res); if (!lg) return;
       await cfgDbLoad();
       const i = aiInfo();
@@ -897,7 +897,7 @@ async function api(req, res, p) {
       if (!refund) return send(res, 429, { error: `Limite de ${db.ai.perHour} usos da IA por hora atingido. Tente mais tarde.` });
       let counted = false;
       try {
-      const b = await body(req, aiOp === 'generate' || aiOp === 'ideas' || aiOp === 'hooks' ? 2e4 : 5e5);
+      const b = await body(req, aiOp === 'generate' || aiOp === 'ideas' || aiOp === 'hooks' || aiOp === 'historia' ? 2e4 : 5e5);
       const llm = { chain: aiChain() }, common = { llm, maxTokens: db.ai.maxTokens, extra: db.ai.extra || '', tpm: llm.chain[0].tpm };
       const opt = { aspect: aspectFor(b.aspect === '16:9' ? '16:9' : '9:16'), seconds: +b.seconds, look: SCHEMA.SET.look.has(b.look) ? b.look : '', format: str(b.format, 20), tone: str(b.tone, 20), lang: str(b.lang, 8), music: str(b.music, 20), cast: +b.cast, wps: +b.wps };
       const storyOk = v => v && typeof v === 'object' && Array.isArray(v.scenes) && v.scenes.length > 0 && v.scenes.length <= 40;
@@ -910,6 +910,8 @@ async function api(req, res, p) {
         const idea = str(b.idea, 6000);
         if (idea.length < 8) return send(res, 400, { error: 'Descreva melhor a ideia do vídeo (pelo menos uma frase).' });
         job = () => AI.hooks({ llm, idea, lang: opt.lang, tone: opt.tone, format: opt.format, best: (Array.isArray(b.best) ? b.best : []).slice(0, 3).map(x => str(x, 200)) });
+      } else if (aiOp === 'historia') {
+        job = () => AI.historia({ llm, titulo: str(b.titulo, 300), seconds: +b.seconds, extra: db.ai.extra || '' });
       } else if (aiOp === 'ideas') {
         job = () => AI.ideas({ llm, topic: str(b.topic, 300), count: +b.count, format: opt.format, tone: opt.tone, seconds: opt.seconds });
       } else {
@@ -928,7 +930,7 @@ async function api(req, res, p) {
         else if (aiOp === 'fit') job = () => AI.fit({ ...common, story: b.story, script, want: +b.want, seconds: +b.seconds });
         else job = () => AI.translate({ ...common, story: b.story, script, lang: str(b.lang, 8) });
       }
-      const cw = credWho(req, lg), cr = aiOp === 'fit' ? { ok: true, refund() {} } : CR.charge(cw.key, cw.name, aiOp === 'hooks' ? 'ideas' : aiOp === 'scene' ? 'refine' : aiOp); // gasta o crédito ANTES de chamar a IA (o ajuste fino não cobra)
+      const cw = credWho(req, lg), cr = aiOp === 'fit' ? { ok: true, refund() {} } : CR.charge(cw.key, cw.name, aiOp === 'hooks' ? 'ideas' : aiOp === 'scene' ? 'refine' : aiOp === 'historia' ? 'generate' : aiOp); // gasta o crédito ANTES de chamar a IA (o ajuste fino não cobra)
       if (!cr.ok) return noCredit(res, cr);
       const ga = !lg.user && aiOp !== 'fit'; if (ga && !gTake('ai')) { cr.refund(); return send(res, 429, { error: 'O site atingiu o limite de usos da IA desta hora. Tente mais tarde ou entre na sua conta.' }); }
       counted = true;

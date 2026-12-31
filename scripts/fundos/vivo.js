@@ -206,5 +206,5 @@ export function vivo({ THREE, RoomEnvironment, build, free, M, tex, W, H, F, HZ,
     }));
     return { canvas: ren.domElement, pts };
   }
-  return { frame };
+  return { frame, boneco, drawFace, part, inkMat };
 }

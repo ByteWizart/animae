@@ -4,6 +4,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { extras } from './itens3d.js';
 import { vivo } from './vivo.js';
+import { historia } from './historia/motor.js';
 
 const W = 1296, H = 2304, F = 2400, HZ = 1092, CH = 1.5, OX = 108, OY = 192;
 const DEPTH = { fundo: 11.5, meio: 10, perto: 8.4 };
@@ -157,4 +158,5 @@ function render(spec) {
   free(sc);
   return out;
 }
-window.Fundo3D = { render, vivo: vivo({ THREE, RoomEnvironment, build, free, M, tex, W, H, F, HZ, CH, OX, OY }) };
+const aoVivo = vivo({ THREE, RoomEnvironment, build, free, M, tex, W, H, F, HZ, CH, OX, OY });
+window.Fundo3D = { render, vivo: aoVivo, historia: historia(aoVivo) };
