@@ -60,6 +60,7 @@
       review: () => AI.review({ llm, story: b.story, script, tpm: common.tpm }),
       fit: () => AI.fit({ ...common, story: b.story, script, want: +b.want, seconds: +b.seconds }),
       translate: () => AI.translate({ ...common, story: b.story, script, lang: b.lang }),
+      historia: () => AI.historia({ llm, titulo: String(b.titulo || '').slice(0, 300), seconds: +b.seconds, extra: c.extra }),
     };
     if (!ops[op]) throw fail(404, 'Operação desconhecida.');
     const out = await ops[op]();

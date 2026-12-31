@@ -1111,6 +1111,18 @@ Responda SOMENTE JSON: {"ideias":[{"titulo":"até 60 caracteres","gancho":"a fra
   return { ideas: out };
 }
 
+/* História "E se você... por 10 anos?" para o modo história em 3D. */
+async function historia({ llm, titulo, seconds, extra }) {
+  const guia = typeof window !== 'undefined' && window.HISTORIA_GUIA ? window.HISTORIA_GUIA : require('../public/js/historia-guia.js');
+  const s = seconds >= 45 ? 60 : 30;
+  const user = `Título ou ideia: ${titulo || 'crie um título novo e original'}\nDuração: ${s} segundos (${s === 60 ? '145 a 160' : '70 a 80'} palavras).`;
+  const raw = await callLLM({ llm, maxTokens: s === 60 ? 7000 : 4500, temperature: 0.9, json: true, messages: [{ role: 'system', content: guia + (extra ? '\n' + extra : '') }, { role: 'user', content: user }] });
+  const o = parseModelJson(raw), h = o && isObj(o.historia) ? o.historia : o;
+  if (!isObj(h) || !Array.isArray(h.linhas) || h.linhas.length < 5 || !Array.isArray(h.planos) || !h.planos.length) throw httpErr(502, 'A IA não devolveu uma história completa. Tente de novo.');
+  h.titulo = cleanStr(h.titulo || titulo, 120);
+  return { historia: h };
+}
+
 // Resumo compacto da história (poupa tokens na avaliação).
 function outline(st) {
   return asArr(st && st.scenes).map((s, i) => {
@@ -1207,7 +1219,7 @@ async function ping({ llm }) {
   return raw.trim();
 }
 
-module.exports = { hooks, scene, ping, generate, fit, wordsFor, refine, ideas, review, translate, fixStory, autoDirect, fitTotal, systemPrompt, FORMATS, TONES, LANGS };
+module.exports = { historia, hooks, scene, ping, generate, fit, wordsFor, refine, ideas, review, translate, fixStory, autoDirect, fitTotal, systemPrompt, FORMATS, TONES, LANGS };
 
 };
 __defs.providers = (module, exports, require, process) => {

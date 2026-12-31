@@ -1093,6 +1093,7 @@ let aNote='';
 const readStory=()=>{try{aNote='';let o=JSON.parse($('story').value);
   if(o&&!Array.isArray(o.scenes)&&o.story&&Array.isArray(o.story.scenes)){ // colaram o JSON completo da IA: usa só a história e aproveita o roteiro
     if(typeof o.roteiro==='string'&&o.roteiro.trim()&&!$('script').value.trim())$('script').value=o.roteiro;o=o.story;$('story').value=JSON.stringify(o,null,1)}
+  if(window.HISTORIA&&HISTORIA.eh(o)&&!Array.isArray(o.scenes)){o=HISTORIA.converter(o);$('story').value=JSON.stringify(o,null,1)}
   if(!o||!Array.isArray(o.scenes)||!o.scenes.length){log('Este JSON não tem a lista \"scenes\". Carregue o arquivo da história (só o objeto com total, style, scenes e sfx).');return false}
   if(!(+o.total>0)){const m=Math.max(0,...o.scenes.map(sc=>+(sc&&sc.t1)||0));if(!(m>0)){log('Este JSON não tem \"total\" nem tempos t0/t1 nas cenas.');return false}o.total=+m.toFixed(2);$('story').value=JSON.stringify(o,null,1)}
   {const a0=aspectOf(o),a1=allowedAsp(a0);if(a1!==a0){o.style=o.style||{};if(a1==='16:9')o.style.aspect='16:9';else delete o.style.aspect;$('story').value=JSON.stringify(o,null,1);aNote='\nO formato '+a0+' está desativado neste site. A história foi ajustada para '+a1+'; confira o enquadramento.'}if(a1!==ASP)setAspect(a1)}
@@ -1105,7 +1106,7 @@ $('jf').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('story').val
    de pausas e pontas (nunca é esticada nem comprimida). Para a duração fechar, o que muda de tamanho é o ROTEIRO: a IA reescreve
    o texto com a quantidade certa de palavras. */
 let voiceRaw=null,FITV=null,VFIT=null,fitTok='',fitBack=null;
-const exactOn=()=>{const e=$('exact');return !e||e.checked},TARGET=()=>+$('aisec').value||30;
+const exactOn=()=>{if(story&&story.historia)return false;const e=$('exact');return !e||e.checked},TARGET=()=>+$('aisec').value||30;
 const TEFF=()=>voiceBuf&&voiceBuf._over>.005?Math.ceil(voiceBuf.duration*20)/20:TARGET(); // se a fala não coube, o vídeo acompanha a fala (nada é cortado)
 const nW=t=>(String(t||'').match(/\S+/g)||[]).length;
 /* Palavras por segundo da voz escolhida, medidas nas vozes já geradas: a IA usa isso para escrever o roteiro no tamanho certo. */
@@ -1187,6 +1188,7 @@ function forceTotal(st,T,autoTalk){
   applyBounds(st,b,voiceBuf?analyzeVoice(voiceBuf).speech:[],old,oldSfx,autoTalk);st.total=+T.toFixed(2);sc[sc.length-1].t1=st.total}
 function doFit(){
   if(!readStory())return '';
+  if(story.historia)return HISTORIA.ajustar();
   const at=$('autotalk')?$('autotalk').checked:true;let m;
   const tc=$('usetc')&&$('usetc').checked?parseTimecodes($('script').value):[];
   if(tc.length)m=strictFit(story,tc,voiceBuf,at);
@@ -1217,14 +1219,15 @@ async function run0(rec_){ENGERR.clear();
   if(rec_&&window.Auth&&Auth.required&&!Auth.user){Auth.open('login','Entre na sua conta para gerar e baixar o vídeo.');return log('Entre na sua conta para gerar vídeos.')}
   if(busy||!readStory())return;if(!voiceBuf)return log('Falta a voz: clique em Gerar voz (passo 2) ou envie sua gravação em Avançado.');
   const EX=exactOn();let T=TARGET();
+  if(story.historia&&FITV!==voiceBuf){const m=HISTORIA.ajustar();if(m)log(m)} // os cortes seguem a voz
   if(EX){const am=applyExact();T=TEFF(); // garante voz e cenas travadas na duração escolhida antes de gravar
     if(FITV!==voiceBuf||Math.abs(story.total-T)>.02){const fm=doFit();if(fm)log((am?am+'\n':'')+fm)}
     if(!readStory())return
     if(Math.abs(story.total-T)>.02){forceTotal(story,T,true);show()}} // se o ajuste à voz não deu certo, ainda assim trava a duração
   if(!(Math.min(story.total,voiceBuf.duration+.5)>.5))return log('Duração inválida (história: '+story.total+' s, voz: '+voiceBuf.duration.toFixed(1)+' s). Gere a voz ou carregue um áudio com som e confira o "total" da história.');
   busy=true;$('gen').disabled=$('prev').disabled=true;sizeCanvas();await ac.resume();await preloadIcons(story);
-  const total=EX?T:Math.min(story.total,voiceBuf.duration+.5),bd=synthBed({...story,total}),bed=ac.createBuffer(1,bd.length,SR);bed.copyToChannel(bd,0);
-  const gain=.5*rms(voiceBuf.getChannelData(0),Math.floor(total*voiceBuf.sampleRate))/Math.max(1e-6,rms(bd,bd.length));
+  const total=EX?T:story.historia?story.total:Math.min(story.total,voiceBuf.duration+.5),bd=synthBed({...story,total}),bed=ac.createBuffer(1,bd.length,SR);bed.copyToChannel(bd,0);
+  const gain=Math.min(story.historia?1:1e9,.5*rms(voiceBuf.getChannelData(0),Math.floor(total*voiceBuf.sampleRate))/Math.max(1e-6,rms(bd,bd.length)));
   /* Vídeo em 3D: monta quadro a quadro, para sair liso em qualquer aparelho. Se não der, grava em tempo real como antes. */
   if(rec_&&window.LISO&&LISO.quer(story)){let blob=null;
     try{blob=await LISO.gerar({total,voz:voiceBuf,fundo:bed,ganho:gain,fade:EX?.05:.5,fps:+$('fps').value||30,desenhar:t=>drawFrame(story,t),
@@ -1530,4 +1533,6 @@ scriptInfo();hUI();
 <script src="js/modo3d.js"></script>
 <script src="js/liso.js"></script>
 <script src="js/canal.js"></script>
+<script src="js/historia-guia.js"></script>
+<script src="js/historia.js"></script>
 <script src="app/mediabunny.min.js"></script><script src="app/app.js"></script><script src="js/depois.js"></script></body></html>

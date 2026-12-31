@@ -7,9 +7,9 @@ const copy = (from, to) => { fs.mkdirSync(path.dirname(path.join(out, to)), { re
 const swap = (s, a, b) => { if (typeof a === 'string' ? !s.includes(a) : !a.test(s)) throw new Error('Não achei para trocar: ' + a); return s.replace(a, () => b); };
 
 fs.rmSync(out, { recursive: true, force: true });
-for (const f of ['audio', 'schema', 'theme', 'motor-extra', 'motor-extra2', 'personagens', 'cenarios', 'estudio', 'criar', 'modo3d', 'liso', 'canal']) copy(`public/js/${f}.js`, `js/${f}.js`);
+for (const f of ['audio', 'schema', 'theme', 'motor-extra', 'motor-extra2', 'personagens', 'cenarios', 'estudio', 'criar', 'modo3d', 'liso', 'canal', 'historia-guia', 'historia']) copy(`public/js/${f}.js`, `js/${f}.js`);
 for (const f of ['app.js', 'app.css', 'videos.js', 'mediabunny.min.js']) copy('public/app/' + f, 'app/' + f);
-copy('public/css', 'css'); copy('public/looks', 'looks'); copy('public/bg', 'bg'); copy('public/vendor', 'vendor'); copy('public/favicon.svg', 'favicon.svg');
+copy('public/css', 'css'); copy('public/looks', 'looks'); copy('public/bg', 'bg'); copy('public/vendor', 'vendor'); copy('public/favicon.svg', 'favicon.svg'); copy('public/historia-exemplo.json', 'historia-exemplo.json');
 for (const [a, b] of [['estatico/comum.js', 'js/comum.js'], ['estatico/local.js', 'js/local.js'], ['estatico/depois.js', 'js/depois.js'], ['estatico/config.js', 'js/config.js'], ['estatico/sw.js', 'sw.js'], ['estatico/estatico.css', 'css/estatico.css']]) copy(a, b);
 
 // o código do servidor que roda no navegador, com um "require" mínimo

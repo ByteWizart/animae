@@ -407,6 +407,10 @@ Sem `cenario` e `camera`, o app escolhe o cenário parecido com o `scenery` e al
 
 O MP4 em 3D é montado **quadro a quadro** (WebCodecs, `public/js/liso.js`), então sai liso mesmo em aparelho lento; pode levar alguns minutos. Sem WebCodecs, o app grava em tempo real como antes.
 
+## Modo história ("E se você... por 10 anos?")
+
+No passo 1, abra **História “E se…” em 3D**: crie com a IA, copie o pedido para outra IA ou abra o exemplo. O JSON é `{"historia": {titulo, fardo, linhas, pausas, fim, planos}}`; o formato completo está em `public/js/historia-guia.js`. Cada plano começa numa frase (`"L3"` ou `"L3:palavra"`), e os tempos saem das pausas da voz. O vídeo tem mundos em 3D com dia e noite, herói com um fardo, outros personagens, lutas, exército, desenhos a giz e legendas. Código em `scripts/fundos/historia/`.
+
 ## Criar fundo e animação no próprio JSON
 
 **Fundo 3D:** escreva a descrição em `style.fundos` e use o nome no `bgimg` da cena (ou de uma troca). Também dá para pôr a descrição direto no `bgimg`. Precisa de WebGL; sem ele aparece o cenário desenhado.

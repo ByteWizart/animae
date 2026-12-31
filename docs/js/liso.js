@@ -6,7 +6,7 @@
   const lib = () => (window.Mp4Muxer ? Promise.resolve() : libP || (libP = new Promise((ok, no) => {
     const e = document.createElement('script'); e.src = 'vendor/mp4-muxer.js'; e.onload = ok; e.onerror = () => { libP = null; no(new Error('não carregou o montador de MP4')); }; document.head.appendChild(e);
   })));
-  const quer = st => !!(window.MODO3D && window.MODO3D.on(st) && window.VideoEncoder && window.AudioEncoder && window.VideoFrame && window.OfflineAudioContext);
+  const quer = st => !!(st && (st.historia || (window.MODO3D && window.MODO3D.on(st))) && window.VideoEncoder && window.AudioEncoder && window.VideoFrame && window.OfflineAudioContext);
   // cede a vez sem usar setTimeout, que o navegador atrasa quando a aba fica em segundo plano
   const pausa = () => new Promise(r => { const ch = new MessageChannel(); ch.port1.onmessage = () => { ch.port1.close(); r(); }; ch.port2.postMessage(0); });
   async function primeiro(Enc, lista) { for (const cfg of lista) { try { const r = await Enc.isConfigSupported(cfg.enc); if (r.supported) return cfg; } catch { /* formato desconhecido */ } } return null; }
