@@ -7,7 +7,8 @@ body.page{background:var(--bg);padding:0 16px 32px;font-size:16px}
 .page .topnav{position:static;margin:0 -16px 12px;padding:14px 16px 6px;background:none;border:0;backdrop-filter:none;-webkit-backdrop-filter:none}
 .page .topnav .brand{font-size:22px;gap:10px;letter-spacing:-.5px;pointer-events:none}
 .page .topnav .nl,.page .themebtn,.page .credbox,.page footer{display:none!important}
-/* painel: só o que faz sentido num celular de uma pessoa */
+/* painel: só o que faz sentido num celular de uma pessoa (na visão geral fica a chave da IA e o backup) */
+.page .adm .tabs [data-t=atividade],.page #t-painel>:not(.pagehead):not(#x-cfg),.page #hello{display:none!important}
 .page .adm .tabs :is([data-t=conta],[data-t=creditos],[data-t=cupons],[data-t=suporte],[data-t=historico],[data-t=seguranca]),
 .page #t-painel .card:has(#sys),.page #t-painel .card:has(#files){display:none!important}
 
@@ -71,7 +72,7 @@ body.page{background:var(--bg);padding:0 16px 32px;font-size:16px}
 .page .wrap{gap:12px}
 .page .wrap h1{margin:14px 0 0}
 .page .vd{border:0;border-radius:18px;padding:12px}
-.page .vd>summary{display:grid;grid-template-columns:54px minmax(0,1fr);gap:12px;align-items:center;list-style:none}
+.page #list .vd>summary{display:grid;grid-template-columns:54px minmax(0,1fr);gap:12px;align-items:center;list-style:none}
 .page .vd>summary::-webkit-details-marker{display:none}
 .page .vd>summary .thumb{width:54px;height:88px;border-radius:12px;background:linear-gradient(160deg,#6c45f5,#ff4f93 70%,#ffc23d);position:relative}
 .page .vd>summary .thumb::after{content:"";position:absolute;left:21px;top:35px;border-left:15px solid #fff;border-top:9px solid transparent;border-bottom:9px solid transparent}
@@ -83,3 +84,19 @@ body.page{background:var(--bg);padding:0 16px 32px;font-size:16px}
 .page .top{display:none}
 .page .topnav{margin-bottom:4px}
 .page[data-step="1"] textarea#idea{min-height:120px}
+
+/* ---------- tipo de vídeo ---------- */
+.page .modos{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.page .modos button{justify-content:center;font-weight:700;padding:0 6px}
+.page .forademodo,.page #modoextra[hidden]{display:none!important}
+.page #modoextra{display:flex;flex-direction:column;gap:8px}
+
+/* ---------- o que saiu do aplicativo: repetido ou de pouco uso ---------- */
+/* estilo, trilha e tipo de conteúdo já estão em "Ajustes do vídeo" e nos modelos prontos */
+.page #aiopt label:has(#ailook),.page #aiopt label:has(#aimusic),.page #aiopt label:has(#aifmt),
+/* o ajuste à voz é automático na prévia e na gravação */
+.page #fit,.page #pauses,.page label:has(#usetc),.page label:has(#autotalk),
+/* avaliar, traduzir e a lista técnica de campos */
+.page #aireview,.page #aireviewout,.page .row:has(#aitr),.page #advanced details.more{display:none!important}
+.page #s3>.row.start{grid-template-columns:1fr}
+.page.ehistoria #editor,.page.ehistoria .fld:has(#lookpick){display:none!important}

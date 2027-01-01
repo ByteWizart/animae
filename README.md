@@ -440,3 +440,9 @@ Tipos: sofa, mesa, cadeira, cama, estante, armario, porta, tv, abajur, planta, t
 
 `dur` é o tempo de um ciclo; `repetir: false` para na última pose; `base` é a animação pronta usada no que você não definir.
 Ângulos em graus: `bracoE`, `bracoD` (0 abaixado, 90 aberto, 180 o mais alto), `cotoveloE`, `cotoveloD`, `pernaE`, `pernaD`, `joelhoE`, `joelhoD`, `tronco`, `cabeca`, `giro`. `pulo`, `lado` e `quadril` são medidos em quartos de cabeça; `achatar` 1 é o normal.
+
+## Tipos de vídeo (app)
+
+No passo 1 há três tipos: **Explicativo** (o formato original), **Desenho 3D** (bonecos de cabeça redonda com contorno preto num mundo 3D, um plano por frase; código em `scripts/fundos/desenho/`) e **E se…** (história em 3D). Cada um tem "Ver um exemplo" e gera o roteiro pela IA ou copia o pedido para outra IA.
+
+Depois de editar algo em `scripts/fundos/`, é preciso gerar `public/vendor/fundo3d.js` de novo com o esbuild. Créditos do código de terceiros em `public/vendor/LICENCAS.txt`.

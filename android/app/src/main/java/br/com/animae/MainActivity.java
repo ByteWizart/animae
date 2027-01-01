@@ -201,7 +201,14 @@ public class MainActivity extends Activity {
             views[index].loadUrl(NodeServer.URL + PATHS[index]);
         } else if (index == 1) {
             views[index].evaluateJavascript("window.reloadVideos && reloadVideos()", null);
+        } else if (index == 0) {
+            views[index].evaluateJavascript("window.reabrir && reabrir()", null);
         }
+    }
+
+    /* "Abrir de novo" em Meus vídeos volta para a aba Criar. */
+    void openCreate() {
+        select(0);
     }
 
     private void paintTabs() {

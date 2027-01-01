@@ -1,0 +1,354 @@
+{
+ "historia": {
+  "estilo": "desenho",
+  "titulo": "O Rei Que Proibiu os Relógios",
+  "linhas": [
+   "Este rei decidiu que ninguém mais ia envelhecer.",
+   "Então ele proibiu todos os relógios do reino.",
+   "Os soldados quebraram um por um.",
+   "O povo riu. O rei nem ligou.",
+   "Só que, sem relógio, ninguém sabia a hora de acordar.",
+   "O padeiro dormiu. O fazendeiro dormiu.",
+   "Até os guardas do portão dormiram.",
+   "E foi aí que os ladrões chegaram.",
+   "Levaram o ouro, o trono e a coroa.",
+   "No dia seguinte, o rei mandou fazer um relógio.",
+   "Bem grande. E com despertador."
+  ],
+  "fim": 1.6,
+  "planos": [
+   {
+    "em": "L0",
+    "mundo": "palacio",
+    "hora": "dia",
+    "camera": "perto",
+    "elenco": [
+     {
+      "quem": "rei",
+      "rosto": "bravo"
+     }
+    ]
+   },
+   {
+    "em": "L1",
+    "camera": "medio",
+    "elenco": [
+     {
+      "quem": "rei",
+      "x": -0.55,
+      "pose": "apontar",
+      "rosto": "bravo",
+      "olha": "dir"
+     }
+    ],
+    "objetos": [
+     {
+      "tipo": "relogio",
+      "x": 0.95,
+      "z": -0.3
+     }
+    ],
+    "mundo": "palacio"
+   },
+   {
+    "em": "L2",
+    "mundo": "vila",
+    "corte": "branco",
+    "camera": "dois",
+    "elenco": [
+     {
+      "quem": "soldado",
+      "x": -0.8,
+      "pose": "alcancar",
+      "rosto": "bravo"
+     },
+     {
+      "quem": "soldado",
+      "x": 0.95,
+      "pose": "comemorar"
+     }
+    ],
+    "objetos": [
+     {
+      "tipo": "relogio",
+      "x": 0.05,
+      "z": -0.2
+     }
+    ],
+    "fx": [
+     {
+      "tipo": "explosao",
+      "em": 0.6
+     }
+    ]
+   },
+   {
+    "em": "L3",
+    "camera": "perto",
+    "foco": "elenco0",
+    "elenco": [
+     {
+      "quem": "mulher",
+      "x": -0.5,
+      "rosto": "rindo",
+      "pose": "cintura"
+     },
+     {
+      "quem": "comerciante",
+      "x": 0.6,
+      "rosto": "rindo"
+     }
+    ]
+   },
+   {
+    "em": "L3:rei",
+    "mundo": "palacio",
+    "camera": "aproximar",
+    "elenco": [
+     {
+      "quem": "rei",
+      "pose": "cruzar",
+      "rosto": "normal"
+     }
+    ]
+   },
+   {
+    "em": "L4",
+    "mundo": "vila",
+    "hora": "noite",
+    "corte": "branco",
+    "camera": "aberto",
+    "elenco": [
+     {
+      "quem": "homem",
+      "x": -0.6,
+      "pose": "ombros",
+      "rosto": "nervoso"
+     },
+     {
+      "quem": "menino",
+      "x": 0.6,
+      "pose": "pensar"
+     }
+    ],
+    "fx": [
+     "interrogacao"
+    ]
+   },
+   {
+    "em": "L5",
+    "hora": "dia",
+    "camera": "medio",
+    "elenco": [
+     {
+      "quem": "cozinheiro",
+      "x": -0.2,
+      "rosto": "dormindo"
+     }
+    ],
+    "objetos": [
+     {
+      "tipo": "mesa",
+      "x": -0.1,
+      "z": 0.55
+     },
+     {
+      "tipo": "bolo",
+      "x": 1.0,
+      "z": 0
+     }
+    ],
+    "fx": [
+     "zzz"
+    ]
+   },
+   {
+    "em": "L5:fazendeiro",
+    "camera": "perto",
+    "elenco": [
+     {
+      "quem": "fazendeiro",
+      "rosto": "dormindo"
+     }
+    ],
+    "objetos": [
+     {
+      "tipo": "cerca",
+      "x": 0,
+      "z": -0.8
+     }
+    ],
+    "fx": [
+     "zzz"
+    ]
+   },
+   {
+    "em": "L6",
+    "mundo": "castelo",
+    "hora": "tarde",
+    "camera": "afastar",
+    "elenco": [
+     {
+      "quem": "cavaleiro",
+      "x": -0.75,
+      "rosto": "dormindo"
+     },
+     {
+      "quem": "soldado",
+      "x": 0.75,
+      "rosto": "dormindo"
+     }
+    ],
+    "fx": [
+     "zzz"
+    ]
+   },
+   {
+    "em": "L7",
+    "hora": "noite",
+    "camera": "revelar",
+    "elenco": [
+     {
+      "quem": "ladrao",
+      "x": -2.0,
+      "z": 0.6,
+      "para": [
+       -0.6,
+       0.2
+      ],
+      "rosto": "sorrindo"
+     },
+     {
+      "quem": "ladrao",
+      "x": 2.0,
+      "z": -0.4,
+      "para": [
+       0.7,
+       0
+      ],
+      "rosto": "sorrindo"
+     }
+    ]
+   },
+   {
+    "em": "L8",
+    "mundo": "palacio",
+    "hora": "noite",
+    "camera": "medio",
+    "elenco": [
+     {
+      "quem": "ladrao",
+      "x": -0.85,
+      "pose": "comemorar",
+      "rosto": "feliz"
+     },
+     {
+      "quem": "ladrao",
+      "x": 0.85,
+      "pose": "mostrar",
+      "rosto": "rindo"
+     }
+    ],
+    "objetos": [
+     {
+      "tipo": "saco",
+      "x": 0,
+      "z": 0.4
+     },
+     {
+      "tipo": "moedas",
+      "x": 0.1,
+      "z": 0.9,
+      "escala": 0.8
+     }
+    ],
+    "fx": [
+     "moedas"
+    ]
+   },
+   {
+    "em": "L8:trono",
+    "camera": "detalhe",
+    "foco": "objeto0",
+    "objetos": [
+     {
+      "tipo": "coroa",
+      "x": 0
+     }
+    ],
+    "elenco": [],
+    "fx": [
+     "brilho"
+    ]
+   },
+   {
+    "em": "L9",
+    "mundo": "palacio",
+    "hora": "amanhecer",
+    "corte": "branco",
+    "camera": "perto",
+    "elenco": [
+     {
+      "quem": "rei",
+      "rosto": "chocado",
+      "pose": "rosto"
+     }
+    ],
+    "fx": [
+     "exclamacao"
+    ]
+   },
+   {
+    "em": "L9:mandou",
+    "camera": "dois",
+    "elenco": [
+     {
+      "quem": "rei",
+      "x": -0.75,
+      "pose": "apontar",
+      "rosto": "nervoso",
+      "olha": "dir"
+     },
+     {
+      "quem": "inventor",
+      "x": 0.75,
+      "rosto": "sorrindo",
+      "pose": "mostrar"
+     }
+    ]
+   },
+   {
+    "em": "L10",
+    "mundo": "vila",
+    "corte": "branco",
+    "camera": "baixo",
+    "foco": "objeto0",
+    "objetos": [
+     {
+      "tipo": "relogio",
+      "x": 0,
+      "z": -0.4,
+      "escala": 1.8,
+      "surge": 0.1
+     }
+    ],
+    "elenco": [
+     {
+      "quem": "rei",
+      "x": -1.0,
+      "z": 0.3,
+      "pose": "comemorar",
+      "rosto": "aliviado"
+     }
+    ],
+    "fx": [
+     "confete",
+     {
+      "tipo": "tremor",
+      "em": 0.45
+     }
+    ]
+   }
+  ]
+ }
+}
