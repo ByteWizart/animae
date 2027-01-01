@@ -1,4 +1,4 @@
-/* Modo história ("E se você... por 10 anos?"): roteiro por linhas, planos em 3D, desenhos a giz e tempos tirados da voz.
+/* Modos com roteiro por linhas ("E se você... por 10 anos?" e "Desenho 3D"): planos em 3D, desenhos a giz e tempos tirados da voz.
    Carrega por último, para desenhar por cima de tudo. */
 'use strict';
 (() => {
@@ -10,6 +10,7 @@
   const palavras = t => String(t || '').split(/\s+/).filter(Boolean);
   const simples = t => String(t || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
 
+  const desenhado = h => !!h && h.estilo === 'desenho';
   const eh = o => obj(o) && (obj(o.historia) || (Array.isArray(o.linhas) && Array.isArray(o.planos)));
 
   /* tempos de cada linha sem a voz pronta (estimativa) */
@@ -48,7 +49,7 @@
   function compilar(h) {
     const T = Array.isArray(h.tempos) && h.tempos.length === h.linhas.length ? h.tempos : estimar(h);
     const fim = total(h, T), LUTAS = (window.Fundo3D && window.Fundo3D.historia.LUTAS) || {};
-    let mundo = 'montanha', hora = 'dia', ultimo = 0;
+    let mundo = desenhado(h) ? 'vila' : 'montanha', hora = 'dia', ultimo = 0;
     const planos = lst(h.planos).filter(obj).map((p, i) => {
       let t0 = quando(h, T, p.em ?? p.at ?? 0, ultimo);
       if (p.luta && obj(p.luta)) { const L = LUTAS[p.luta.golpe], hit = quando(h, T, p.luta.em ?? t0 + (L ? L.antes : 1), t0); if (L) t0 = Math.min(t0, hit - L.antes); p = { ...p, luta: { ...p.luta, em: hit } }; }
@@ -56,7 +57,7 @@
       mundo = p.mundo || mundo; hora = p.hora || hora;
       return { ...p, mundo, hora, t0: r2(t0), t1: fim };
     });
-    if (!planos.length) planos.push({ mundo, hora, t0: 0, t1: fim, heroi: { faz: 'parado' } });
+    if (!planos.length) planos.push(desenhado(h) ? { mundo, hora, t0: 0, t1: fim, elenco: [{ quem: 'curioso' }] } : { mundo, hora, t0: 0, t1: fim, heroi: { faz: 'parado' } });
     planos.forEach((p, i) => { if (planos[i + 1]) p.t1 = planos[i + 1].t0; });
     // legendas de 1 a 3 palavras, no ritmo de cada linha
     const legendas = [];
@@ -73,7 +74,7 @@
 
   /* história -> formato do app (cenas = linhas, para legendas .srt, voz e exportação) */
   function converter(o) {
-    const h = obj(o.historia) ? o.historia : { titulo: o.titulo, fardo: o.fardo, linhas: o.linhas, planos: o.planos, pausas: o.pausas, fim: o.fim, formato: o.formato };
+    const h = obj(o.historia) ? o.historia : { estilo: o.estilo, titulo: o.titulo, fardo: o.fardo, linhas: o.linhas, planos: o.planos, pausas: o.pausas, fim: o.fim, formato: o.formato };
     h.linhas = lst(h.linhas).map(String).filter(s => s.trim()).slice(0, 140);
     if (!h.linhas.length) return o;
     const c = compilar(h), T = c.linhasT;
@@ -82,9 +83,12 @@
       if (p.corte) sfx.push({ t: r2(p.t0), type: 'whoosh' });
       if (p.luta) sfx.push({ t: r2(p.luta.em), type: 'boom' });
       for (const g of lst(p.golpes)) sfx.push({ t: r2(p.t0 + num(g, 0)), type: 'boom' });
-      for (const f of lst(p.fx)) if (obj(f) && (f.tipo === 'onda' || f.tipo === 'pedras')) sfx.push({ t: r2(p.t0 + num(f.em, 0)), type: 'boom' });
+      for (const f of lst(p.fx)) {
+        const tipo = obj(f) ? f.tipo : f, som = { onda: 'boom', pedras: 'boom', explosao: 'explosion', exclamacao: 'pop', interrogacao: 'pop', moedas: 'coin', brilho: 'ding', confete: 'success' }[tipo];
+        if (som) sfx.push({ t: r2(p.t0 + num(obj(f) ? f.em : 0, 0)), type: som });
+      }
     }
-    const style = obj(o.style) ? o.style : { music: { type: 'epic', vol: .55 } };
+    const style = obj(o.style) ? o.style : { music: { type: desenhado(h) ? 'mystery' : 'epic', vol: .55 } };
     if (h.formato === '16:9') style.aspect = '16:9';
     const roteiro = $('script');
     if (roteiro && !roteiro.value.trim()) roteiro.value = h.linhas.join('\n');
@@ -257,7 +261,7 @@
       else if (P.corte === 'branco') { c.fillStyle = `rgba(255,255,255,${a})`; c.fillRect(0, 0, W, H); }
       else { c.globalAlpha = a; raios(60, 40, '#ffffff', 5); c.globalAlpha = 1; }
     }
-    if (h.mostrarTitulo !== false) titulo(h.titulo);
+    if (h.mostrarTitulo !== false && (!desenhado(h) || t < 2.8)) titulo(h.titulo); // no desenho o título é só o gancho
     if (h.legendas !== false && h.mostrarLegendas !== false) {
       const l = h.legendas.find(x => t >= x.t0 && t < x.t1);
       if (l) { const zoom = 1 + .18 * (1 - lim((t - l.t0) / .12)); let s = (H > W ? 92 : 70) * zoom; c.font = `900 ${s}px "Arial Black",Impact,sans-serif`; const w = c.measureText(l.texto.toUpperCase()).width; if (w > W * .9) s *= W * .9 / w; contorno(l.texto.toUpperCase(), W / 2, H * (H > W ? .775 : .86), s, /\d|dez|mil|nunca/i.test(l.texto) ? '#ffd23f' : '#ffffff'); }
@@ -284,11 +288,13 @@
 
   const baseDraw = drawFrame;
   drawFrame = function (st, t) {
+    // o editor e os estilos visuais mexem nas cenas do vídeo explicativo: nos outros modos eles saem da tela
+    document.body.classList.toggle('ehistoria', !!(st && st.historia));
     if (!st || !st.historia) return baseDraw(st, t);
     if (!pronto()) { carregar().then(() => drawFrame(st, t)).catch(() => {}); return aviso('Carregando o 3D…'); }
     const h = compilada(st), tt = lim(t, 0, h.total - .001);
     let q;
-    try { q = window.Fundo3D.historia.quadro(h, tt, cv.width, cv.height); }
+    try { q = window.Fundo3D[desenhado(h) ? 'desenho' : 'historia'].quadro(h, tt, cv.width, cv.height); }
     catch (e) { console.warn('modo história:', e); return aviso('Este aparelho não rodou o 3D.'); }
     c.save(); c.setTransform(S, 0, 0, S, 0, 0); c.drawImage(q.canvas, 0, 0, W, H); camadas(h, q, tt); c.restore();
   };
@@ -299,35 +305,58 @@
     await carregar();
   };
 
-  /* ---------- painel ---------- */
-  const LS = 'historia.ia';
+  /* ---------- painel: escolher o tipo de vídeo ---------- */
+  const LS = 'animae.modo';
+  const MODOS = {
+    normal: { nome: 'Explicativo' },
+    desenho: { nome: 'Desenho 3D', guia: 'DESENHO_GUIA', exemplo: 'desenho-exemplo.json', ex: 'Ex.: o rei que proibiu os relógios', dica: 'Bonecos redondos num mundo 3D com contorno preto, um plano por frase.' },
+    ese: { nome: 'E se…', guia: 'HISTORIA_GUIA', exemplo: 'historia-exemplo.json', ex: 'Ex.: E se você carregasse um sino por 10 anos?', dica: 'História em 3D com lutas, giz e vários cenários.' },
+  };
+  let modo = 'normal';
+  try { if (MODOS[localStorage.getItem(LS)]) modo = localStorage.getItem(LS); } catch { /* sem armazenamento */ }
+
   function abrir(texto) {
     $('story').value = texto; $('script').value = '';
     if (typeof storyName !== 'undefined') { try { storyName = JSON.parse(texto).historia.titulo; openId = null; } catch { /* sem nome */ } }
     voiceBuf = null; FITV = null;
     if (readStory()) { $('script').value = story.historia.linhas.join('\n'); $('script').dispatchEvent(new Event('input')); show(); preloadIcons(story).then(() => drawFrame(story, Math.min(1.2, story.total - .1))); }
   }
-  const painel = document.createElement('details'); painel.className = 'more'; painel.id = 'histbox';
-  painel.innerHTML = `<summary>História “E se…” em 3D (lutas, giz e vários cenários)</summary><div class="in">
-<label class="fld">Título ou ideia<input type="text" id="htit" maxlength="200" placeholder="E se você carregasse um sino por 10 anos?"></label>
-<label class="fld">Duração<select id="hdur"><option value="30">30 segundos</option><option value="60">1 minuto</option></select></label>
-<div class="row"><button type="button" id="hia">Criar com a IA</button><button type="button" class="sec" id="hcop">Copiar pedido para outra IA</button></div>
-<div class="row"><button type="button" class="sec" id="hex">Abrir história de exemplo</button></div>
-<div class="muted">Depois: gere a voz no passo 2 (ou envie seu MP3) e toque em “Gerar vídeo” no passo 3. As cenas acompanham a voz sozinhas. Se usar outra IA, cole a resposta no campo do JSON e toque em Prévia.</div></div>`;
-  const s1 = document.getElementById('s1');
-  if (s1) {
-    s1.appendChild(painel);
-    const pedido = () => `Título: ${$('htit').value.trim() || 'crie um título novo'}\nDuração: ${$('hdur').value} segundos.`;
-    $('hex').onclick = async () => { if (busy) return; try { const r = await fetch('historia-exemplo.json'); if (!r.ok) throw new Error('arquivo não encontrado'); abrir(await r.text()); log('História de exemplo carregada. Agora gere a voz no passo 2.'); } catch (e) { log('Não abriu o exemplo: ' + e.message); } };
-    $('hcop').onclick = async () => { const t = (window.HISTORIA_GUIA || '') + '\n\n' + pedido(); try { await navigator.clipboard.writeText(t); log('Pedido copiado. Cole em qualquer IA e traga o JSON de volta.'); } catch { $('story').value = t; log('Copie o texto do campo do JSON e cole na IA.'); } };
-    $('hia').onclick = async () => {
-      const titulo = $('htit').value.trim();
-      const j = await aiCall($('hia'), 'Escrevendo a história com a IA', '/api/ai/historia', { titulo, seconds: +$('hdur').value });
+  const s1 = document.getElementById('s1'), ideia = document.getElementById('idea');
+  if (s1 && ideia) {
+    const barra = document.createElement('div'); barra.className = 'seg modos'; barra.setAttribute('role', 'radiogroup'); barra.setAttribute('aria-label', 'Tipo de vídeo');
+    barra.innerHTML = Object.entries(MODOS).map(([v, m]) => `<button type="button" role="radio" data-m="${v}">${m.nome}</button>`).join('');
+    const extra = document.createElement('div'); extra.id = 'modoextra';
+    extra.innerHTML = '<div class="muted" id="mdica"></div><div class="row"><button type="button" class="sec sm" id="hex">Ver um exemplo</button><button type="button" class="sec sm" id="hcop">Copiar pedido para outra IA</button></div>';
+    ($('tplh') || ideia).before(barra); $('aigo').closest('.row').after(extra);
+
+    const exNormal = ideia.placeholder;
+    const escolher = m => {
+      modo = m; const M = MODOS[m], especial = m !== 'normal';
+      try { localStorage.setItem(LS, m); } catch { /* sem armazenamento */ }
+      barra.querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.m === m)));
+      // o que só vale para o vídeo explicativo sai da tela nos outros modos
+      const hk = $('hookon');
+      for (const e of [$('tplh'), $('tpls'), $('aspfld'), $('exactl'), hk && hk.closest('label'), $('hooks'), $('aiopt'), $('fila'), $('ideas')]) if (e) e.classList.toggle('forademodo', especial);
+      extra.hidden = !especial; ideia.placeholder = especial ? M.ex : exNormal; $('mdica').textContent = M.dica || '';
+      for (const o of $('aisec').options) o.disabled = especial && o.value !== '30' && o.value !== '60';
+      if (especial && $('aisec').selectedOptions[0].disabled) $('aisec').value = +$('aisec').value > 30 ? '60' : '30';
+    };
+    barra.onclick = e => { const b = e.target.closest('[data-m]'); if (b) escolher(b.dataset.m); };
+    const pedido = () => `Título ou ideia: ${ideia.value.trim() || 'crie um título novo'}\nDuração: ${$('aisec').value} segundos.`;
+    $('hex').onclick = async () => { if (busy) return; try { const r = await fetch(MODOS[modo].exemplo); if (!r.ok) throw new Error('arquivo não encontrado'); abrir(await r.text()); log('Exemplo carregado. Gere a voz no passo 2 e depois toque em "Gerar vídeo".'); } catch (e) { log('Não consegui abrir o exemplo: ' + e.message); } };
+    $('hcop').onclick = async () => { const t = (window[MODOS[modo].guia] || '') + '\n\n' + pedido(); try { await navigator.clipboard.writeText(t); log('Pedido copiado. Cole em qualquer IA e traga o JSON para "História em JSON", em Avançado.'); } catch { log('Não consegui copiar.'); } };
+    const gerarNormal = $('aigo').onclick;
+    $('aigo').onclick = async () => {
+      if (modo === 'normal') return gerarNormal();
+      const titulo = ideia.value.trim();
+      const j = await aiCall($('aigo'), 'Escrevendo a história com a IA', '/api/ai/historia', { titulo, seconds: +$('aisec').value, estilo: modo });
       if (!j || !j.historia) return;
       abrir(JSON.stringify({ historia: j.historia }));
-      try { localStorage.setItem(LS, JSON.stringify(j.historia)); } catch { /* sem armazenamento */ }
+      if (j.publish) { showPub(j); if (window.AnimaeApp) AnimaeApp.publish(storyName, j.publish); }
+      else if (window.AnimaeApp) AnimaeApp.publish(storyName);
       log(`Pronto: "${j.historia.titulo}". Agora gere a voz no passo 2.`);
     };
+    escolher(modo);
   }
   window.HISTORIA = { eh, converter, ajustar, compilar };
 })();

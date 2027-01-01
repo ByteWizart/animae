@@ -1114,7 +1114,9 @@ const readStory=()=>{try{aNote='';let o=JSON.parse($('story').value);
   story=o;WARN=validate(story)+aNote;{const ms=$('music');if(ms){const m=story&&story.style&&story.style.music;ms.value=(m&&typeof m==='object'?m.type:m)||''}}return true}catch(e){log('JSON inválido: '+e.message);return false}};
 show();drawFrame(story,2.5);
 $('look').onchange=()=>{if(!readStory())return;story.style=story.style||{};story.style.look=$('look').value;show();drawFrame(story,Math.min(2.5,story.total-.1))};
-$('jf').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('story').value=await f.text();if(readStory()){drawFrame(story,.5);log('História carregada.'+WARN)}};
+$('story').addEventListener('paste',()=>{FITV=null}); // história colada: as cenas voltam a se alinhar à voz
+$('jf').addEventListener('abrir',async e=>{const v=e.detail;storyName=v.name||v.title||'';openId=null;FITV=null;$('script').value=v.script||'';$('script').dispatchEvent(new Event('input'));if(readStory()){show();await preloadIcons(story);drawFrame(story,Math.min(1,story.total-.1));log('História aberta. Grave ou envie a voz no passo 2 e gere o vídeo.')}});
+$('jf').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('story').value=await f.text();FITV=null;if(readStory()){drawFrame(story,.5);log('História carregada.'+WARN)}};
 /* Duração exata na velocidade NATURAL da voz (build 17). A voz original fica em voiceRaw e voiceBuf é derivada dela SÓ com ajuste
    de pausas e pontas (nunca é esticada nem comprimida). Para a duração fechar, o que muda de tamanho é o ROTEIRO: a IA reescreve
    o texto com a quantidade certa de palavras. */
@@ -1180,7 +1182,7 @@ $('ttsgo').onclick=async()=>{if(busy||!ttsOk)return;let text=$('script').value.t
     }
     if(ttsUrl)URL.revokeObjectURL(ttsUrl);ttsUrl=URL.createObjectURL(blob);
     const fi=VFIT;let msg;
-    if(!exactOn()||!fi)msg='Pronto. Agora clique em "Ajustar ao áudio", depois em "Prévia" e "Gerar vídeo".';
+    if(!exactOn()||!fi)msg='Pronto. Agora toque em "Prévia" e depois em "Gerar vídeo".';
     else if(fi.ok)msg=`Pronto: voz na velocidade natural, com exatos ${T} s (${fi.speech.toFixed(1)} s de fala + pausas). Clique em "Prévia" ou "Gerar vídeo" (as cenas se ajustam à voz sozinhas).`;
     else if(fi.over>0||fi.long>0){const ex=Math.max(fi.over,fi.long)+.3;msg=`Atenção: o roteiro está longo para ${T} s na velocidade natural da voz. Encurte cerca de ${Math.max(1,Math.ceil(nW(text)*ex/fi.natural))} palavras ou escolha uma duração maior; a voz não é acelerada.`}
     else msg=`Atenção: o roteiro está curto para ${T} s: faltam cerca de ${Math.max(1,Math.ceil(nW(text)*(fi.short+.3)/fi.natural))} palavras (preencher só com silêncio soaria artificial). Acrescente texto ou escolha uma duração menor; a voz não é desacelerada.`;
@@ -1232,7 +1234,7 @@ async function run0(rec_){ENGERR.clear();
   if(rec_&&window.Auth&&Auth.required&&!Auth.user){Auth.open('login','Entre na sua conta para gerar e baixar o vídeo.');return log('Entre na sua conta para gerar vídeos.')}
   if(busy||!readStory())return;if(!voiceBuf)return log('Falta a voz: clique em Gerar voz (passo 2) ou envie sua gravação em Avançado.');
   const EX=exactOn();let T=TARGET();
-  if(story.historia&&FITV!==voiceBuf){const m=HISTORIA.ajustar();if(m)log(m)} // os cortes seguem a voz
+  if(!EX&&FITV!==voiceBuf){const m=doFit();if(m)log(m);if(!readStory())return} // as cenas e os cortes seguem a voz
   if(EX){const am=applyExact();T=TEFF(); // garante voz e cenas travadas na duração escolhida antes de gravar
     if(FITV!==voiceBuf||Math.abs(story.total-T)>.02){const fm=doFit();if(fm)log((am?am+'\n':'')+fm)}
     if(!readStory())return
@@ -1391,7 +1393,7 @@ function showPub(j){const p=j.publish||{},pl=j.plan||{};PUBCOPY=[];const reg=t=>
   if(p.facts)o+=`<h3>Confira antes de postar</h3><div class="warnb">${esc2(p.facts)}</div>`;
   if(pl.concept||pl.beats&&pl.beats.length)o+=`<details><summary class="muted" style="cursor:pointer;margin-top:8px">Plano de direção da IA</summary><div class="muted" style="line-height:1.5">${esc2(pl.concept)}${pl.hook?'<br><b>Gancho:</b> '+esc2(pl.hook):''}${pl.motif?'<br><b>Motivo visual:</b> '+esc2(pl.motif):''}${pl.palette&&pl.palette.length?'<br><b>Paleta:</b> '+pl.palette.map(c=>`<span style="background:${esc2(c)};padding:0 10px;border:1px solid #555;margin-right:3px">&nbsp;</span>`).join(''):''}${pl.cast&&pl.cast.length?'<br><b>Elenco:</b> '+pl.cast.map(c=>esc2(c.name+' ('+c.look+')')).join('; '):''}${pl.beats&&pl.beats.length?'<br>'+pl.beats.map(esc2).join('<br>'):''}</div></details>`;
   const bx=$('pub');bx.innerHTML=o;bx.hidden=!o;{const pd=$('pubd');if(pd)pd.hidden=!o}bx.querySelectorAll('[data-c]').forEach(e=>e.onclick=()=>copyTxt(PUBCOPY[+e.dataset.c]))}
-function applyAI(j,opts){if(j.script!=null)$('script').value=j.script;if(j.story){$('story').value=JSON.stringify(j.story,null,1);if(j.title){storyName=j.title}openId=opts&&opts.keepOpen?openId:null;if(readStory()){if(story.style&&story.style.look)$('look').value=story.style.look;drawFrame(story,.5)}}}
+function applyAI(j,opts){if(j.script!=null)$('script').value=j.script;if(j.story){FITV=null;$('story').value=JSON.stringify(j.story,null,1);if(j.title){storyName=j.title}openId=opts&&opts.keepOpen?openId:null;if(readStory()){if(story.style&&story.style.look)$('look').value=story.style.look;drawFrame(story,.5)}}}
 /* ---- créditos: o servidor é quem conta; aqui só mostramos o saldo ---- */
 let CRED=null,credT=null;
 const waitTxt=s=>{const t=Math.max(1,Math.ceil(s/60)),h=Math.floor(t/60),m=t%60;return h?h+' h'+(m?' '+m+' min':''):m+' min'};
@@ -1441,12 +1443,12 @@ $('aiprompt').onclick=async()=>{try{const q=new URLSearchParams({aspect:ASP,seco
   if(!r.ok)throw new Error(j.error||'erro');await copyTxt(j.prompt+'\n\nIdeia do vídeo:\n'+($('idea').value.trim()||'(escreva sua ideia aqui)'));log('Prompt completo copiado. Cole em outra IA (ChatGPT, Claude...) e depois cole o JSON da resposta em "Avançado".')}catch(e){log('Prompt: '+e.message)}};
 $('airefine').onclick=async()=>{if(!readStory())return;const instruction=$('aiins').value.trim();if(instruction.length<5)return log('Diga o que você quer mudar.');
   const j=await aiCall($('airefine'),'Aplicando a mudança com a IA','/api/ai/refine',{story,script:$('script').value,instruction,...aiOpts(),look:(story.style&&story.style.look)||''});if(!j)return;
-  applyAI(j,{keepOpen:true});log('Pronto'+(j.summary?': '+j.summary:'.')+'\nSe o áudio já estava gravado, clique em "Ajustar ao áudio" de novo.')};
+  applyAI(j,{keepOpen:true});log('Pronto'+(j.summary?': '+j.summary:'.')+'\nSe o áudio já estava gravado, toque em "Prévia" para conferir.')};
 $('aireview').onclick=async()=>{if(!readStory())return;const j=await aiCall($('aireview'),'Avaliando a direção','/api/ai/review',{story,script:$('script').value});if(!j)return;
   $('aireviewout').innerHTML=`<div class="pubbox"><span class="score">${esc2((+j.score||0).toFixed(1))}</span><span class="muted"> / 10</span><div>${esc2(j.summary)}</div>`+(j.strengths.length?'<h3>Pontos fortes</h3>'+j.strengths.map(x=>'• '+esc2(x)).join('<br>'):'')+(j.problems.length?'<h3>O que melhorar</h3>'+j.problems.map(p=>`• ${p.scene?'Cena '+p.scene+': ':''}${esc2(p.problem)}<br><span class="muted">→ ${esc2(p.fix)}</span>`).join('<br>'):'')+(j.instruction?`<div class="row" style="margin-top:8px"><button id="aiapply">Aplicar as melhorias</button></div>`:'')+'</div>';
   if(j.instruction)$('aiapply').onclick=()=>{$('aiins').value=j.instruction;$('airefine').click()};log('Avaliação pronta: nota '+(+j.score||0).toFixed(1)+'.')};
 $('aitrgo').onclick=async()=>{if(!readStory())return;const lang=$('aitr').value;const j=await aiCall($('aitrgo'),'Traduzindo','/api/ai/translate',{story,script:$('script').value,lang});if(!j)return;
-  applyAI({script:j.script,story:j.story,title:storyName},{keepOpen:true});log('Tradução pronta ('+LANGL[lang]+'). Grave a narração no novo idioma e use "Ajustar ao áudio".')};
+  applyAI({script:j.script,story:j.story,title:storyName},{keepOpen:true});log('Tradução pronta ('+LANGL[lang]+'). Grave a narração no novo idioma e toque em "Prévia".')};
 applyDefaults();
 
 /* ===================== Upgrade do gerador (build 18) =====================
@@ -1547,6 +1549,7 @@ scriptInfo();hUI();
 <script src="js/liso.js"></script>
 <script src="js/canal.js"></script>
 <script src="js/historia-guia.js"></script>
+<script src="js/desenho-guia.js"></script>
 <script src="js/historia.js"></script>
 <script src="js/guia.js"></script>
 <script src="js/cupom.js"></script>

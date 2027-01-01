@@ -52,7 +52,7 @@
       (v.credits ? '<label>Créditos das imagens<textarea readonly>' + esc(v.credits) + '</textarea></label>' : '') +
       '<details><summary class="muted">Desempenho</summary><div class="stats">' + [['views', 'Visualizações'], ['retention', 'Retenção (%)'], ['shares', 'Compartilhamentos'], ['likes', 'Curtidas'], ['comments', 'Comentários']].map(function (m) { return '<label>' + m[1] + '<input type="text" inputmode="decimal" data-s="' + m[0] + '" value="' + ((v.stats || {})[m[0]] || '') + '"></label>'; }).join('') + '</div></details>' +
       '<div class="row">' + chk('tiktok', 'TikTok') + chk('youtube', 'YouTube') + chk('instagram', 'Instagram') + '</div>' +
-      '<div class="row"><button type="button" data-a="save">Salvar</button><button type="button" class="sec" data-a="copy">Copiar legenda</button>' +
+      '<div class="row"><button type="button" data-a="save">Salvar</button>' + (v.script || v.file ? '<button type="button" class="sec" data-a="open">Abrir de novo</button>' : '') + '<button type="button" class="sec" data-a="copy">Copiar legenda</button>' +
       (v.uri ? '<button type="button" class="sec" data-a="share">Compartilhar</button><button type="button" class="sec" data-a="play">Ver vídeo</button>' : '') +
       '<button type="button" class="sec" data-a="del">Apagar</button></div>' +
       (v.script ? '<details><summary class="muted">Roteiro</summary><div>' + esc(v.script) + '</div></details>' : '') +
@@ -107,6 +107,12 @@
       var v = await save(el), a = b.dataset.a;
       board();
       if (a === 'save') toast('Salvo.');
+      if (a === 'open') {
+        // o gerador (aba Criar) lê este pedido e carrega a história guardada
+        localStorage.setItem('animae.abrir', v.id);
+        if (N() && N().openCreate) N().openCreate();
+        else location.href = /videos\.html$/.test(location.pathname) ? 'index.html' : '/gerar';
+      }
       if (a === 'share' || a === 'play') v = await repair(v);
       if (a === 'copy') { await navigator.clipboard.writeText(caption(v)); toast('Legenda copiada.'); }
       if (a === 'share' && N()) { N().copy(caption(v)); if (!N().share(v.uri, caption(v))) toast('Não consegui abrir o compartilhamento.'); }
@@ -120,11 +126,6 @@
   $('q').addEventListener('input', render);
   $('add').onclick = async function () {
     try { var v = await api('POST', '', { name: 'Novo registro', title: 'Novo registro' }); openId = v.id; $('q').value = ''; await load(); } catch (e) { fail(e); }
-  };
-  $('exp').onclick = function () {
-    var a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(all, null, 1)], { type: 'application/json' }));
-    a.download = 'animae-videos.json'; a.click();
   };
   window.reloadVideos = function () { load().catch(fail); };
   window.reloadVideos();

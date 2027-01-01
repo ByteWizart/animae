@@ -1111,16 +1111,22 @@ Responda SOMENTE JSON: {"ideias":[{"titulo":"até 60 caracteres","gancho":"a fra
   return { ideas: out };
 }
 
-/* História "E se você... por 10 anos?" para o modo história em 3D. */
-async function historia({ llm, titulo, seconds, extra }) {
-  const guia = typeof window !== 'undefined' && window.HISTORIA_GUIA ? window.HISTORIA_GUIA : require('../public/js/historia-guia.js');
+/* Vídeos com roteiro por linhas: "E se você... por 10 anos?" e "Desenho 3D". */
+async function historia({ llm, titulo, seconds, estilo, extra }) {
+  const desenho = estilo === 'desenho';
+  const pronto = typeof window !== 'undefined' && (desenho ? window.DESENHO_GUIA : window.HISTORIA_GUIA); // versão estática
+  const guia = pronto || require(desenho ? '../public/js/desenho-guia.js' : '../public/js/historia-guia.js');
   const s = seconds >= 45 ? 60 : 30;
-  const user = `Título ou ideia: ${titulo || 'crie um título novo e original'}\nDuração: ${s} segundos (${s === 60 ? '145 a 160' : '70 a 80'} palavras).`;
-  const raw = await callLLM({ llm, maxTokens: s === 60 ? 7000 : 4500, temperature: 0.9, json: true, messages: [{ role: 'system', content: guia + (extra ? '\n' + extra : '') }, { role: 'user', content: user }] });
+  const user = `Título ou ideia: ${titulo || 'crie um título novo e original'}\nDuração: ${s} segundos (${s === 60 ? '145 a 160' : '70 a 80'} palavras).
+Junte ao JSON, no mesmo nível de "historia": "publicacao":{"titulos":["3 títulos com gancho"],"descricao":"1 ou 2 frases","hashtags":["#a","#b","#c","#d","#e"],"miniatura":"2 ou 3 palavras","aviso_fatos":"o que conferir antes de postar, ou vazio"}.`;
+  const raw = await callLLM({ llm, maxTokens: s === 60 ? 7500 : 5000, temperature: 0.9, json: true, messages: [{ role: 'system', content: guia + (extra ? '\n' + extra : '') }, { role: 'user', content: user }] });
   const o = parseModelJson(raw), h = o && isObj(o.historia) ? o.historia : o;
   if (!isObj(h) || !Array.isArray(h.linhas) || h.linhas.length < 5 || !Array.isArray(h.planos) || !h.planos.length) throw httpErr(502, 'A IA não devolveu uma história completa. Tente de novo.');
   h.titulo = cleanStr(h.titulo || titulo, 120);
-  return { historia: h };
+  if (desenho) h.estilo = 'desenho'; else delete h.estilo;
+  const publish = cleanPublish(o.publicacao || h.publicacao); delete h.publicacao;
+  if (!publish.facts) publish.facts = cleanStr(h.conferir, 500);
+  return { historia: h, publish };
 }
 
 // Resumo compacto da história (poupa tokens na avaliação).

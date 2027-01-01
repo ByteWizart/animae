@@ -134,6 +134,11 @@ public class Bridge {
     }
 
     @JavascriptInterface
+    public void openCreate() {
+        activity.runOnUiThread(activity::openCreate);
+    }
+
+    @JavascriptInterface
     public void setBusy(boolean busy) {
         activity.runOnUiThread(() -> activity.setBusy(busy));
     }

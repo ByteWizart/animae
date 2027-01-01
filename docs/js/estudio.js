@@ -156,11 +156,11 @@
 <label class="fld grow">Procurar<input type="text" id="mq" maxlength="60" placeholder="ícones: em inglês (rocket)"></label><button type="button" class="sec" id="mgo">Buscar</button></div>
 <label class="chk"><input type="checkbox" id="masbg"> Usar a imagem tocada como fundo da cena</label>
 <div class="medg" id="mres"></div><div class="muted" id="mmsg"></div>
-<div class="row"><label class="fld">Itens do Kenney (kenney.nl, CC0)<input type="file" id="mkenney" accept="image/png,image/jpeg,image/webp" multiple></label>
-<label class="fld">Imagem sua<input type="file" id="mown" accept="image/png,image/jpeg,image/webp" multiple></label></div>
+<div class="row"><label class="fld">Imagem do celular (sua ou do Kenney)<input type="file" id="mown" accept="image/png,image/jpeg,image/webp" multiple></label></div>
 <details class="more"><summary>Chaves do Pexels e do Pixabay</summary><div class="in">
 <label class="fld">Chave do Pexels<input type="password" id="kpex" autocomplete="off"></label><label class="fld">Chave do Pixabay<input type="password" id="kpix" autocomplete="off"></label>
 <div class="row"><button type="button" class="sec sm" id="ksave">Salvar chaves</button></div><div class="muted" id="kst"></div></div></details></div></details></div>`, 'more');
+  ed.id = 'editor';
   $('extras').before(ed);
 
   let sel = null, time = 0, drag = null;
@@ -328,7 +328,6 @@
     }
     input.value = ''; $('msrc').value = 'lib'; await library(); if (n) msg(n + ' imagem(ns) salva(s). Toque para usar.');
   }
-  $('mkenney').onchange = () => upload($('mkenney'), 'kenney');
   $('mown').onchange = () => upload($('mown'), 'own');
 
   /* ---------- fila: vários vídeos de uma vez ---------- */
@@ -337,6 +336,7 @@
 <textarea id="qtext" placeholder="Por que o céu é azul&#10;A história do controle de videogame"></textarea>
 <div class="row"><button type="button" class="sec" id="qgo">Gerar a fila</button><button type="button" class="sec" id="qstop" hidden>Parar depois deste</button></div>
 <div class="muted" id="qst" aria-live="polite"></div></div>`, 'more');
+  q.id = 'fila';
   $('ideas').before(q);
   let stop = false, running = false;
   const step = n => { const b = document.querySelector('.steps button[data-s="' + n + '"]'); if (b) b.click(); };

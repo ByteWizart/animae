@@ -4,8 +4,15 @@
 
   /* ---------- gerador em três telas: Ideia, Voz, Vídeo ---------- */
   var goStep = function () {};
+  /* "Meus vídeos" já guarda tudo: a biblioteca antiga só aparece para quem tem algo salvo nela. */
   var note = document.getElementById('libnote');
-  if (note) note.textContent = 'Fica salva neste celular. Exporte um backup para não perder.';
+  if (note) note.textContent = 'Histórias salvas antes. Agora, cada vídeo gravado fica em "Meus vídeos", com o botão "Abrir de novo".';
+  var libl = document.getElementById('libl'), libp = document.getElementById('libp'), libsave = document.getElementById('lib');
+  if (libl && libp) {
+    var libVer = function () { libp.style.display = libl.querySelector('.lib-item') ? '' : 'none'; };
+    if (libsave) libsave.parentNode.style.display = 'none';
+    new MutationObserver(libVer).observe(libl, { childList: true }); libVer();
+  }
   var main = document.querySelector('main.app');
   if (main && document.getElementById('s3')) {
     var bar = document.createElement('nav');
@@ -33,7 +40,7 @@
   var home = document.getElementById('t-painel');
   if (home && document.getElementById('bk-dl')) {
     var card = document.createElement('div');
-    card.className = 'card'; card.style.marginBottom = '16px';
+    card.id = 'x-cfg'; card.className = 'card'; card.style.marginBottom = '16px';
     card.innerHTML = '<h3 style="margin-top:0">Configurações</h3><p class="muted">Salva num arquivo os ajustes do painel e os dados de Meus vídeos (os arquivos de vídeo não vão junto). O arquivo fica em Downloads/Animae.</p>' +
       '<label style="display:flex;gap:10px;align-items:center;margin-bottom:12px"><input type="checkbox" id="x-keys" style="flex:none;width:20px"> Incluir as chaves de API (não compartilhe o arquivo)</label>' +
       '<div class="row"><button type="button" id="x-out">Exportar</button><button type="button" class="sec" id="x-in">Importar</button></div>';
@@ -128,6 +135,27 @@
       } catch (e) { toast('Não consegui salvar o vídeo.'); }
     }
   };
+
+  /* "Abrir de novo" em Meus vídeos: carrega a história guardada. No celular a aba Criar já está aberta: o app chama reabrir() ao voltar para ela. */
+  async function abrirPedido() {
+    var id = null; try { id = localStorage.getItem('animae.abrir'); } catch (e) {}
+    var campo = document.getElementById('story'), g = document.getElementById('gen');
+    if (!id || !campo || (g && g.disabled)) return;
+    try { localStorage.removeItem('animae.abrir'); } catch (e) {}
+    try {
+      var r = await fetch('/api/app/videos/' + id), v = await r.json();
+      if (!r.ok || !v.story) return toast('Esse vídeo não guardou a história.');
+      campo.value = v.story;
+      document.getElementById('jf').dispatchEvent(new CustomEvent('abrir', { detail: v }));
+    } catch (e) { toast('Não consegui abrir a história.'); }
+  }
+  if (document.getElementById('jf')) {
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) abrirPedido(); });
+    window.addEventListener('focus', abrirPedido);
+    window.addEventListener('storage', abrirPedido);
+    window.reabrir = abrirPedido;
+    setTimeout(abrirPedido, 400);
+  }
 
   /* Trava a troca de aba e mantém a tela ligada enquanto grava. */
   var gen = document.getElementById('gen');
