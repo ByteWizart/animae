@@ -28,15 +28,16 @@ function piso(cores, seed) {
       for (let i = 0; i < gomos; i++) {
         const a0 = giro + i / gomos * Math.PI * 2, a1 = giro + (i + 1) / gomos * Math.PI * 2;
         x.beginPath(); x.arc(C, C, (raio + larg) * k, a0, a1); x.arc(C, C, raio * k, a1, a0, true); x.closePath();
-        x.fillStyle = (n === 2 || n === 6) ? (i % 2 ? faixa : ouro) : (r() > .62 ? escura : clara); x.fill();
-        x.strokeStyle = 'rgba(40,20,50,.45)'; x.lineWidth = 3; x.stroke();
+        x.fillStyle = (n === 2) ? (i % 2 ? faixa : ouro) : (r() > .62 ? escura : clara); x.globalAlpha = n === 2 ? .45 : .55; x.fill(); x.globalAlpha = 1;
+        x.strokeStyle = 'rgba(40,20,50,.2)'; x.lineWidth = 3; x.stroke();
       }
       raio += larg;
     }
-    for (const [pontas, fora, cor] of [[8, 2.9, faixa], [8, 2.1, ouro]]) {
+    for (const [pontas, fora, cor] of [[8, 1.6, faixa]]) {
+      x.globalAlpha = .5;
       x.beginPath();
       for (let i = 0; i < pontas * 2; i++) { const a = i / pontas * Math.PI + (cor === ouro ? Math.PI / pontas : 0), q = (i % 2 ? .55 : fora) * k; x.lineTo(C + Math.cos(a) * q, C + Math.sin(a) * q); }
-      x.closePath(); x.fillStyle = cor; x.fill(); x.strokeStyle = 'rgba(40,20,50,.6)'; x.lineWidth = 5; x.stroke();
+      x.closePath(); x.fillStyle = cor; x.fill(); x.globalAlpha = 1;
     }
   });
 }
@@ -152,11 +153,21 @@ export function montarMundo(mundo, hora) {
     if (hora !== 'noite' && hora !== 'eclipse') for (let i = 0; i < 6; i++) { const g = grp(c, -22 + i * 9 + r() * 3, 11 + r() * 7, -40 - r() * 5); for (let k = 0; k < 4; k++) { const n = new THREE.Mesh(esf(.9 + r(), 12, 8), toon('#ffffff', { emissive: '#554466', fog: false })); n.position.set(k * 1.2, r() * .5, 0); n.scale.y = .6; g.add(n); } }
   }
 
+  // miudezas espalhadas: o olho encontra coisa em qualquer canto
+  if (!dentro) {
+    const chao2 = { neve: ['#ffffff', '#b9c6e8'], deserto: ['#c88a58', '#8f6a3a'], vulcao: ['#4a343c', '#ff7a2a'] }[mundo] || ['#a99a92', '#4f8f3a'];
+    for (let i = 0; i < 34; i++) {
+      const x = (i % 2 ? 1 : -1) * (2.8 + r() * 5), z = 3 - r() * 13;
+      if (i % 3) for (let k = 0; k < 3; k++) { const f = peca(c, cone(.08, .34 + r() * .2, 5), chao2[1], x + k * .13, .17, z, 0); f.rotation.z = (k - 1) * -.35; }
+      else rocha(c, x, .1, z, .16 + r() * .3, .16 + r() * .18, .2 + r() * .2, chao2[0], r);
+    }
+  }
+
   switch (mundo) {
     case 'montanha':
       montes(c, '#8a86c0', '#f2f0ff', r); penhascos(c, '#c4806a', '#a86a62', r);
       pagode(c, -4.6, -9, 1.05, '#3b4fa0'); estatua(c, 3.6, -11, 1.35, '#b9a7a8'); estatua(c, .2, -17, 1.5, '#a89aa6');
-      cerejeira(c, 5.4, -4.5, 1, '#ffb0cc', r); cerejeira(c, -6, -3, .85, '#ffb0cc', r); bandeirinhas(c, 5.2, -6, r);
+      cerejeira(c, 5.4, -4.5, 1, '#ffb0cc', r); cerejeira(c, -6, -3, .85, '#ffb0cc', r); bandeirinhas(c, 7, -8, r);
       break;
     case 'neve':
       montes(c, '#9aa8d8', '#ffffff', r); penhascos(c, '#aab4d4', '#e4ebfa', r);
@@ -174,7 +185,7 @@ export function montarMundo(mundo, hora) {
       casa(c, -5.2, -7, 1.15, '#3b4fa0', '#f0e0c8'); casa(c, 5.3, -8, 1.2, '#b4443c', '#f4e8d0'); casa(c, -1.8, -14, 1.3, '#2f7a6e', '#f0d8c0'); casa(c, 3.2, -16, 1.1, '#8a4a90', '#f4e0d8');
       cerejeira(c, -3.6, -4.8, .9, '#ffa8c8', r); cerejeira(c, 4, -4.4, 1, '#ffa8c8', r); cerejeira(c, .8, -11, 1.3, '#ffc0d8', r); cerejeira(c, -7, -12, 1.4, '#ffa8c8', r);
       for (const sd of [-1, 1]) for (let i = 0; i < 3; i++) { peca(c, cil(.06, .08, 1.7, 8), '#5a3a30', sd * 3.5, .85, -1.5 - i * 3); peca(c, caixa(.4, .5, .4, .1), hora === 'noite' || hora === 'tarde' ? liso('#ffd27a') : toon('#e8603c'), sd * 3.5, 1.85, -1.5 - i * 3); }
-      bandeirinhas(c, 5, -5, r);
+      bandeirinhas(c, 6.6, -7, r);
       break;
     case 'vulcao': {
       penhascos(c, '#4a3440', '#33242e', r);

@@ -2,6 +2,7 @@
 import { THREE, toon, liso, ink, peca, grp, cil, esf, cone, aro, capsula, num, lim, suave, mist, hex, sorte, tela, soltar } from './base.js';
 import { montarMundo, MUNDOS, HORARIOS } from './mundos.js';
 import { pessoa, vestir, objeto, arma, GENTE, FARDOS, OBJETOS } from './gente.js';
+import { ACABA } from '../desenho/motor.js';
 import { pose, misturar, LUTAS, NOMES_ATOS, NOMES_LUTAS, ANDANDO } from './atos.js';
 
 export const CAMERAS = ['aproximar', 'afastar', 'orbitaE', 'orbitaD', 'deriva', 'baixo', 'heroico', 'subir', 'cair', 'cima', 'aberto', 'epico', 'acompanhar', 'perto', 'revelar', 'atras', 'lado', 'girar'];
@@ -10,7 +11,17 @@ const obj = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const rad = d => d * Math.PI / 180;
 
 export function historia({ boneco, drawFace }) {
-  let ren = null, tam = '';
+  let ren = null, tam = '', alvoRT = null, fim = null, cenaFim = null, camFim = null;
+  // acabamento de cinema: fundo desfocado, contraste e luz quente com sombra azulada
+  function acabamento(W, H) {
+    if (alvoRT) alvoRT.dispose();
+    alvoRT = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(W, H, THREE.UnsignedIntType) });
+    if (!fim) {
+      fim = new THREE.ShaderMaterial({ ...ACABA, depthTest: false, depthWrite: false, uniforms: { tCor: { value: null }, tFundo: { value: null }, px: { value: new THREE.Vector2() }, perto: { value: .1 }, longe: { value: 160 }, foco: { value: 5 }, forca: { value: 0 }, raio: { value: 0 }, traco: { value: 1 } } });
+      cenaFim = new THREE.Scene(); cenaFim.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), fim)); camFim = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    }
+    fim.uniforms.tCor.value = alvoRT.texture; fim.uniforms.tFundo.value = alvoRT.depthTexture; fim.uniforms.px.value.set(1 / W, 1 / H);
+  }
   const mundos = new Map();
   let CFG = null;
 
@@ -174,7 +185,7 @@ export function historia({ boneco, drawFace }) {
   }
 
   /* ---------- câmera ---------- */
-  function camera(plano, sujeitos, alvos, k, dur, t, aspecto, salao) {
+  function camera(plano, sujeitos, alvos, k, dur, t, aspecto, salao, n) {
     let c = plano.camera || 'aproximar';
     if (typeof c === 'string') c = { move: c };
     const u = suave(k / Math.max(.1, dur)), lin = lim(k / Math.max(.1, dur));
@@ -189,7 +200,7 @@ export function historia({ boneco, drawFace }) {
     const x0 = Math.min(...lista.map(s => s.x - s.l / 2)), x1 = Math.max(...lista.map(s => s.x + s.l / 2));
     let base = Math.min(...lista.map(s => s.y)), topo = Math.max(...lista.map(s => s.y + s.h));
     const z = lista.reduce((a, s) => a + s.z, 0) / lista.length;
-    let cx = (x0 + x1) / 2, L = x1 - x0, H = topo - base, fH = .46, fL = .9, yaw = num(c.lado, 0), pitch = 7, zoom = lim(num(c.distancia, 1), .4, 3);
+    let cx = (x0 + x1) / 2, L = x1 - x0, H = topo - base, fH = .55, fL = .93, yaw = num(c.lado, 0), pitch = 3, zoom = lim(num(c.distancia, 1), .4, 3);
     if (move === 'perto') { const s = lista[0]; H = s.h * .46; base = s.y + s.h * .56; L = s.l * .8; cx = s.x; fH = .34; fL = .8; }
     let d = Math.max(H / (2 * tv * fH), L / (2 * th * fL), 4);
     let cy = base + H * .5;
@@ -214,6 +225,10 @@ export function historia({ boneco, drawFace }) {
       case 'girar': yaw += mist(-55, 55, u); break;
     }
     d *= zoom;
+    // cada plano entra de um ângulo, com um "tranco" que desacelera
+    const lado = n % 2 ? -1 : 1, entra = Math.exp(-k * 8);
+    if (!['orbitaE', 'orbitaD', 'lado', 'atras', 'girar', 'deriva'].includes(move)) yaw += [0, -16, 12, -8, 18, -11][n % 6];
+    d *= 1 + .2 * entra; yaw += 9 * entra * lado;
     const meio = [cx, cy + tv * d * .07, z];
     const cp = Math.cos(rad(pitch));
     const pos = [meio[0] + Math.sin(rad(yaw)) * cp * d, Math.max(.3, meio[1] + Math.sin(rad(pitch)) * d), meio[2] + Math.cos(rad(yaw)) * cp * d];
@@ -231,9 +246,9 @@ export function historia({ boneco, drawFace }) {
     if (!ren) {
       ren = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' }); ren.setPixelRatio(1);
       ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap; ren.toneMapping = THREE.NoToneMapping;
-      ren.domElement.addEventListener('webglcontextlost', () => { ren.dispose(); ren = null; tam = ''; mundos.clear(); });
+      ren.domElement.addEventListener('webglcontextlost', () => { ren.dispose(); ren = null; tam = ''; alvoRT = fim = null; mundos.clear(); });
     }
-    if (tam !== W + 'x' + H) { tam = W + 'x' + H; ren.setSize(W, H, false); }
+    if (tam !== W + 'x' + H) { tam = W + 'x' + H; ren.setSize(W, H, false); acabamento(W, H); }
     if (CFG !== cfg) { for (const w of mundos.values()) soltar(w.cena); mundos.clear(); CFG = cfg; }
     const planos = cfg.planos;
     let i = 0; while (i < planos.length - 1 && t >= planos[i + 1].t0) i++;
@@ -255,6 +270,8 @@ export function historia({ boneco, drawFace }) {
     }
     const mostrarAtor = (b, st, nome) => {
       aplicar(b, st.p, st);
+      // estica e assenta quando o plano entra
+      const mola = 1 + .09 * Math.exp(-k * 6) * Math.sin(k * 22); b.root.scale.y *= mola; b.root.scale.x /= Math.sqrt(mola);
       if (!st.fundo) { const s = st.escala * b.esc, deitado = st.p.deita > .5 || Math.abs(st.p.rot) > 1, chapeu = b.sobre || 0; const suj = { x: st.x, z: st.z, y: st.y + Math.max(0, st.p.y) * s, h: (deitado ? 1.4 : b.alto + chapeu + Math.min(0, st.p.y)) * s, l: (deitado ? 2.8 : 1.7) * s }; sujeitos.push(suj); alvos[nome] = suj; }
     };
     const resolver = (q, padrao) => {
@@ -307,14 +324,18 @@ export function historia({ boneco, drawFace }) {
     lst(P.objetos).forEach((o, n) => { if (obj(o) && o.cai !== undefined) { const kk = k - num(o.cai_em, .4); poeira(w, 'q' + i + n, kk, num(o.x, 0), num(o.z, 0), num(o.escala, 1) * 1.2); tremores.push(kk); } });
     pancadas.forEach((g, n) => { onda(w, 'g' + i + n, g.k, g.x, g.z, .7); cacos(w, 's' + i + n, g.k, g.x, g.y, g.z, true); poeira(w, 'd' + i + n, g.k, g.x, g.z, .8); tremores.push(g.k); });
 
-    const cam = camera(P, sujeitos, alvos, k, dur, t, W / H, P.mundo === 'salao');
+    const cam = camera(P, sujeitos, alvos, k, dur, t, W / H, P.mundo === 'salao', i);
     if (luta && !P.camera) { cam.pos[2] += 0; }
     let tremor = 0;
     for (const x of tremores) if (x >= 0 && x < .4) tremor = Math.max(tremor, 1 - x / .4);
     const C = new THREE.PerspectiveCamera(cam.fov, W / H, .1, 160);
     C.position.set(cam.pos[0] + Math.sin(t * 71) * tremor * .2, cam.pos[1] + Math.cos(t * 59) * tremor * .2, cam.pos[2]);
-    C.lookAt(...cam.alvo); C.rotation.z += Math.sin(t * 47) * tremor * .02;
-    ren.render(w.cena, C);
+    C.lookAt(...cam.alvo);
+    const forte = luta || golpes.length || lst(P.fx).some(f => /tremor|onda|riscos|foco/.test((f && f.tipo) || f));
+    C.rotateZ(rad((forte ? 5 : 0) * (i % 2 ? -1 : 1))); C.rotation.z += Math.sin(t * 47) * tremor * .02;
+    const min = Math.min(W, H) / 1080, foco = Math.hypot(C.position.x - cam.alvo[0], C.position.y - cam.alvo[1], C.position.z - cam.alvo[2]);
+    fim.uniforms.foco.value = foco; fim.uniforms.forca.value = 90 * min * .45 * foco / 4; fim.uniforms.raio.value = 12 * min * .45; fim.uniforms.traco.value = Math.max(1, 1.2 * min);
+    ren.setRenderTarget(alvoRT); ren.render(w.cena, C); ren.setRenderTarget(null); ren.render(cenaFim, camFim);
     C.updateMatrixWorld();
     const v = new THREE.Vector3(), proj = (x, y, z) => { v.set(x, y, z).project(C); return [(v.x + 1) / 2, (1 - v.y) / 2]; };
     return { canvas: ren.domElement, plano: i, golpes: pancadas.filter(g => g.k >= 0 && g.k < .3).map(g => ({ k: g.k, p: proj(g.x, g.y, g.z) })) };
