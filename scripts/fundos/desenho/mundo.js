@@ -107,15 +107,59 @@ function sala(g, cores, largura = 12, fundo = -4.2) {
   bloco(g, largura, 6.5, .3, cores.parede, cores.tipoParede || 'reboco', 0, 3.25, fundo - .15, .4);
   for (const x of [-largura / 2, largura / 2]) bloco(g, .3, 6.5, 14, cores.parede, cores.tipoParede || 'reboco', x, 3.25, fundo + 7, .4);
   bloco(g, largura, .22, .1, cores.rodape || '#6b4a32', null, 0, .11, fundo + .05);
+  // lambri e faixa: tiram a cara de parede lisa
+  bloco(g, largura, 1.15, .06, cores.lambri || cores.rodape || '#8a5a34', 'tabuas', 0, .72, fundo + .03, .6);
+  bloco(g, largura, .09, .1, '#f1e4c4', null, 0, 1.34, fundo + .05);
 }
 function janela(g, x, y, z, w = 1.6, h = 2) { bloco(g, w + .2, h + .2, .1, '#6b4a32', 'tabuas', x, y, z); bloco(g, w, h, .12, '#9fd8f5', null, x, y, z + .02); bloco(g, .08, h, .15, '#6b4a32', null, x, y, z + .03); bloco(g, w, .08, .15, '#6b4a32', null, x, y, z + .03); }
 function estante(g, x, z, s) { const r = sorte('livros' + x); bloco(g, 1.7, 2.7, .4, '#7a4b2a', 'tabuas', x, 1.35, z); for (let j = 0; j < 4; j++) { let px = x - .72; while (px < x + .68) { const w = .09 + r() * .09, h = .32 + r() * .18; bloco(g, w, h, .3, ['#c8362f', '#2b56a8', '#2f7a5a', '#d9a13b', '#7b3fa0', '#e8e1d2'][(r() * 6) | 0], null, px + w / 2, .34 + j * .62 + h / 2, z + .1); px += w + .015; } bloco(g, 1.6, .07, .42, '#5a3624', null, x, .3 + j * .62, z + .1); } return s; }
+
+/* ---------- enfeites e luzes ---------- */
+let NOITE = false, halo = null;
+function brilho(g, x, y, z, tam, cor, forca = .55) {
+  halo = halo || tela(128, 128, c => { const k = c.createRadialGradient(64, 64, 0, 64, 64, 64); k.addColorStop(0, 'rgba(255,255,255,1)'); k.addColorStop(.35, 'rgba(255,255,255,.35)'); k.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = k; c.fillRect(0, 0, 128, 128); });
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, color: cor, transparent: true, opacity: forca * (NOITE ? 1 : .55), blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  s.position.set(x, y, z); s.scale.setScalar(tam); g.add(s); return s;
+}
+const acesa = cor => new THREE.MeshBasicMaterial({ color: cor, toneMapped: false });
+function luz(g, x, y, z, cor, forca, alcance = 7) { const l = new THREE.PointLight(cor, forca, alcance, 1.6); l.position.set(x, y, z); l.intensity = forca * (NOITE ? .6 : .22); g.add(l); }
+function pendente(g, x, z, y = 3.6, cor = '#2f8f8a') {
+  peca(g, cil(.015, .015, 2.4, 6), '#2b2430', x, y + 1.35, z); peca(g, cone(.42, .34, 20), cor, x, y, z);
+  peca(g, esf(.13), acesa('#fff3c4'), x, y - .16, z); brilho(g, x, y - .2, z, 1.6, '#ffd98a'); luz(g, x, y - .4, z + .3, '#ffca7a', 7);
+}
+function tocha(g, x, y, z) {
+  bloco(g, .08, .5, .08, '#5a3b28', null, x, y, z); peca(g, cone(.14, .38, 10), acesa('#ffb02e'), x, y + .42, z); peca(g, cone(.07, .22, 8), acesa('#fff0a0'), x, y + .38, z + .06);
+  brilho(g, x, y + .42, z + .1, 2, '#ff8a2a', .6); luz(g, x, y + .5, z + .5, '#ff9440', 8, 8);
+}
+function quadroParede(g, x, y, z, w, h, cor) { bloco(g, w + .14, h + .14, .05, '#6b4a32', null, x, y, z); bloco(g, w, h, .07, '#f1e8d2', null, x, y, z); bloco(g, w * .8, h * .38, .09, cor, null, x, y - h * .2, z); peca(g, cil(w * .16, w * .16, .09, 16), '#f4c542', x, y + h * .16, z).rotation.x = Math.PI / 2; }
+function barril(g, x, z, s = 1) { const b = grupo(g, x, 0, z); b.scale.setScalar(s); peca(b, cil(.34, .34, .8, 14), mat('#a06a3a', 'tabuas'), 0, .4, 0); for (const y of [.18, .64]) peca(b, aro(.345, .028), '#3a3d47', 0, y, 0).rotation.x = Math.PI / 2; }
+function engradado(g, x, z, s = 1, giro = .3) { const c = bloco(g, .7 * s, .7 * s, .7 * s, '#b98a55', 'tabuas', x, .35 * s, z); c.rotation.y = giro; }
+function tufos(g, s, n, x0, x1, z0, z1) {
+  for (let i = 0; i < n; i++) {
+    const x = (i % 2 ? 1 : -1) * (x0 + s() * (x1 - x0)), z = z0 + s() * (z1 - z0);
+    for (let k = 0; k < 3; k++) peca(g, cone(.05, .26 + s() * .12, 5), '#4c8f36', x + k * .08 - .08, .12, z).rotation.z = (k - 1) * -.35;
+    if (s() < .6) peca(g, esf(.065, 8, 6), ['#ff6f91', '#ffd23f', '#ffffff', '#a98bff'][(s() * 4) | 0], x, .3, z + .03);
+  }
+}
+function bandeirinhas(g, z, y, largura = 9) {
+  const cores = ['#e8485a', '#ffd23f', '#37a0e0', '#5cc46a'];
+  for (let i = 0; i <= 18; i++) { const u = i / 18, x = (u - .5) * largura, yy = y - Math.sin(u * Math.PI) * .55; const b = peca(g, cone(.14, .32, 3), cores[i % 4], x, yy - .16, z); b.rotation.x = Math.PI; b.castShadow = false; if (i < 18) { const v = (i + 1) / 18, dx = largura / 18, dy = (y - Math.sin(v * Math.PI) * .55) - yy, f = bloco(g, Math.hypot(dx, dy), .02, .02, '#3a2a20', null, x + dx / 2, yy + dy / 2, z); f.rotation.z = Math.atan2(dy, dx); } }
+}
+function banca(g, x, z, giro, cor) {
+  const b = grupo(g, x, 0, z); b.rotation.y = giro;
+  bloco(b, 1.8, .85, .8, '#a06a3a', 'tabuas', 0, .43, 0); for (const dx of [-.85, .85]) bloco(b, .08, 1.3, .08, '#6b4428', null, dx, 1.5, .3);
+  for (let i = 0; i < 8; i++) { const t = bloco(b, .26, .07, 1.1, i % 2 ? '#f4f0e4' : cor, null, -.91 + i * .26, 2.18, .1); t.rotation.x = .28; }
+  for (let i = 0; i < 12; i++) peca(b, esf(.11, 10, 8), ['#e8485a', '#f4a024', '#7cc440'][i % 3], -.7 + (i % 6) * .28, .96, -.15 + Math.floor(i / 6) * .26);
+}
+function poste(g, x, z) { peca(g, cil(.05, .08, 2.7, 8), '#3a3d47', x, 1.35, z); bloco(g, .3, .36, .3, '#3a3d47', null, x, 2.86, z); peca(g, esf(.14), acesa(NOITE ? '#ffe9a0' : '#fff6d8'), x, 2.86, z + .08); if (NOITE) { brilho(g, x, 2.86, z + .2, 2.4, '#ffc966', .8); luz(g, x, 2.7, z + .4, '#ffbf66', 9); } }
 
 /* ---------- mundos ---------- */
 const MUNDO = {
   vila(g, s) {
     chao(g, '#6ea84a', 'grama');
-    chao(g, '#b9a78a', 'calcada', 6.4, 40, .012, .55);
+    chao(g, '#c7b28e', 'calcada', 6.4, 40, .012, .9);
+    tufos(g, s, 60, 3.4, 5, -20, 3); bandeirinhas(g, -6, 4.3); bandeirinhas(g, -12, 4.6);
+    banca(g, -3.4, -4.6, .45, '#d8453a'); barril(g, 3.3, -3.4); barril(g, 3.8, -2.7, .8); engradado(g, -3.5, -2.2); poste(g, 3.1, -6.5); poste(g, -3.1, -10);
     const cores = ['#e9d9bb', '#d9b48a', '#f0e3c8', '#cfd8c0'];
     for (let i = 0; i < 5; i++) for (const lado of [-1, 1]) casa(g, lado * (5 + s() * .7), -1.5 - i * 4.3 - s(), -lado * (Math.PI / 2 - .25), .9 + s() * .25, cores[(s() * 4) | 0], s() < .7 ? '#b9502f' : '#8a5a3a');
     casa(g, -2.6, -22, 0, 1.3); casa(g, 3, -24, 0, 1.15, '#d9b48a');
@@ -135,7 +179,8 @@ const MUNDO = {
     montanha(g, 0, -75, 20, 28);
   },
   castelo(g, s) {
-    chao(g, '#6ea84a', 'grama'); chao(g, '#b9a78a', 'calcada', 4.6, 24, .012, .55);
+    chao(g, '#6ea84a', 'grama'); chao(g, '#c7b28e', 'calcada', 4.6, 24, .012, .9);
+    tufos(g, s, 50, 2.6, 6, -10, 3); for (const x of [-1.6, 1.6]) tocha(g, x, 1.7, -11.2); barril(g, 4, -8); barril(g, 4.6, -7.4, .8); engradado(g, -4.2, -7.5); bandeirinhas(g, -8, 4.4, 10);
     const pedra = '#b9ad99';
     for (const x of [-6, 6]) bloco(g, 8, 4.6, 1.4, pedra, 'pedra', x, 2.3, -12, .5);
     bloco(g, 4.2, 1.6, 1.4, pedra, 'pedra', 0, 3.8, -12, .5);
@@ -152,6 +197,8 @@ const MUNDO = {
     for (const x of [-3.6, 3.6]) for (const z of [-3.8, -.6]) coluna(g, x, z, 5.2);
     for (const x of [-4.9, 4.9, -2, 2]) estandarte(g, x, 3.1, -5.1, Math.abs(x) > 3 ? '#2b56a8' : '#a8243b');
     janela(g, 0, 3.7, -5.1, 1.5, 2.2);
+    for (const x of [-3.6, 3.6]) tocha(g, x, 2.3, -.2); for (const x of [-2.7, 2.7]) tocha(g, x, 2.4, -4.9);
+    peca(g, aro(.9, .06), '#c9a13b', 0, 5, -2).rotation.x = Math.PI / 2; for (let i = 0; i < 6; i++) { const a = i * 1.047; peca(g, esf(.08), acesa('#ffe9a0'), Math.cos(a) * .9, 5.14, -2 + Math.sin(a) * .9); } brilho(g, 0, 5.1, -2, 3, '#ffd98a', .45); luz(g, 0, 4.6, -1.5, '#ffd08a', 8, 9);
     bloco(g, 3, .3, 1.4, '#c9b896', 'pedra', 0, .15, -4.4);
     bloco(g, 1.1, .7, .8, '#a8243b', 'liso', 0, .65, -4.5); bloco(g, 1.2, 1.9, .2, '#c9a13b', 'liso', 0, 1.65, -4.9);
     for (const x of [-.6, .6]) { bloco(g, .18, .9, .8, '#c9a13b', null, x, .8, -4.5); peca(g, esf(.13), '#f4c542', x, 2.65, -4.9); }
@@ -181,6 +228,7 @@ const MUNDO = {
   },
   floresta(g, s) {
     chao(g, '#5f9a44', 'grama'); chao(g, '#a8855a', 'areia', 2.6, 40, .012, .6);
+    tufos(g, s, 110, 1.4, 6, -16, 3);
     for (let i = 0; i < 70; i++) { const x = (i % 2 ? 1 : -1) * (2.6 + s() * 16), z = 3 - s() * 32; if (z > -1 && Math.abs(x) < 4.6) continue; arvore(g, x, z, 1 + s() * 1.2, s() < .45 ? 'pinheiro' : 'redonda'); }
     for (let i = 0; i < 16; i++) arvore(g, -14 + i * 1.9, -30 - s() * 4, 2 + s(), 'pinheiro');
     for (let i = 0; i < 26; i++) { const x = (i % 2 ? 1 : -1) * (1.7 + s() * 3), z = 1 - s() * 12; if (s() < .5) peca(g, esf(.2 + s() * .25), mat('#4a8a38', 'liso'), x, .1, z); else { peca(g, cil(.04, .05, .2, 8), '#f4efe2', x, .1, z); peca(g, esf(.11), '#d8453a', x, .2, z).scale.y = .6; } }
@@ -195,6 +243,7 @@ const MUNDO = {
   },
   cidade(g, s) {
     chao(g, '#8d929c', 'liso'); chao(g, '#4a4e59', 'liso', 7, 60, .012, .5);
+    for (const [x, z] of [[-3.4, -5], [3.4, -11]]) poste(g, x, z); banca(g, -4.2, -7, .6, '#2b8ad0'); barril(g, 4, -4.5); engradado(g, 4.4, -3.4);
     for (let z = 2; z > -28; z -= 3) bloco(g, .18, .02, 1.4, '#f4e27a', null, 0, .02, z);
     const cores = ['#c9775a', '#d9c39a', '#8aa3bd', '#b98fb0', '#9ab58a'];
     for (let i = 0; i < 6; i++) for (const lado of [-1, 1]) { const h = 4 + s() * 7, z = -2 - i * 5; bloco(g, 3.4, h, 4.4, cores[(s() * 5) | 0], 'janelas', lado * 6.6, h / 2, z, .32); bloco(g, 3.6, .25, 4.6, '#5a5560', null, lado * 6.6, h + .1, z); }
@@ -206,12 +255,14 @@ const MUNDO = {
     bloco(g, 3, 1.7, .1, '#2f5a48', 'liso', -2, 2.9, -4.1); bloco(g, 3.2, .1, .16, '#8a5a34', null, -2, 2.02, -4.1);
     for (let i = 0; i < 5; i++) bloco(g, .5 + s() * 1.4, .05, .02, '#e8f4ee', null, -2.4 + s() * .6, 3.55 - i * .3, -4.04);
     estante(g, 3.4, -3.9); janela(g, 1, 3.2, -4.1, 1.5, 1.6);
+    pendente(g, -1.8, -1.8); pendente(g, 1.8, -1.8); quadroParede(g, -4.4, 2.9, -4.12, .9, 1.1, '#5fc8ff'); barril(g, 4.6, -3.2, .8); engradado(g, -4.7, -3.2);
     for (const x of [-3.6, 2.2]) { bloco(g, 2.2, .14, .9, '#8a5a34', 'tabuas', x, .95, -3.1); for (const dx of [-1, 1]) bloco(g, .12, .9, .7, '#5a3b28', null, x + dx, .45, -3.1);
       for (let i = 0; i < 4; i++) { const cx = x - .8 + i * .5, cor = ['#5fe08a', '#ff6fa0', '#5fc8ff', '#ffd23f'][(s() * 4) | 0]; peca(g, i % 2 ? esf(.17) : cone(.18, .34, 14), cor, cx, i % 2 ? 1.19 : 1.19, -3.1); peca(g, cil(.04, .04, .2, 8), '#d8eef4', cx, 1.42, -3.1); } }
   },
   sala(g, s) {
     sala(g, { piso: '#b98a55', parede: '#e0c79a' });
     janela(g, -2, 2.7, -4.1); estante(g, 2.3, -3.9);
+    pendente(g, -1.2, -1.8, 3.7, '#d8453a'); pendente(g, 2, -1.6, 3.9, '#d8453a'); quadroParede(g, -4.1, 2.8, -4.12, 1, 1.2, '#5cc46a'); quadroParede(g, 4.4, 2.6, -4.12, .8, 1, '#e8485a');
     bloco(g, 3.6, .03, 2.6, '#a8434a', 'liso', 0, .02, -1.2);
     bloco(g, 1.4, .12, .8, '#8a5a34', 'tabuas', -2.9, .85, -3); for (const dx of [-.6, .6]) bloco(g, .1, .85, .6, '#5a3b28', null, -2.9 + dx, .42, -3);
     peca(g, cil(.05, .14, .4, 10), '#3a3d47', -3.2, 1.11, -3); peca(g, cone(.3, .32, 16), '#ffd96a', -3.2, 1.45, -3);
@@ -224,6 +275,7 @@ const MUNDO = {
     const marca = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 2.1), new THREE.MeshBasicMaterial({ transparent: true, alphaTest: .5, map: tela(256, 256, c => { c.font = '900 220px "Arial Black",Impact,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#2b1670'; c.fillText('?', 128, 138); }) }));
     marca.position.set(0, 3.05, -4.04); g.add(marca);
     estante(g, -3.4, -3.9); estante(g, 3.4, -3.9);
+    pendente(g, -2, -1.8, 3.9, '#ff5db1'); pendente(g, 2, -1.8, 3.9, '#37e0ff'); quadroParede(g, -5, 2.9, -4.12, .9, 1.1, '#ffd23f'); quadroParede(g, 5, 2.9, -4.12, .9, 1.1, '#ff5db1');
     for (const x of [-2, 2]) for (let i = 0; i < 3; i++) bloco(g, .9, .09, .05, ['#ff5db1', '#37e0ff', '#ffd23f'][i], null, x, 2.2 + i * .5, -4.1);
   },
 };
@@ -239,12 +291,13 @@ export const HORAS = {
 
 export function montarMundo(nome, hora) {
   const H = HORAS[hora] || HORAS.dia, fechado = FECHADOS.has(nome), cena = new THREE.Scene(), s = sorte(nome);
+  NOITE = hora === 'noite';
   cena.background = tela(8, 512, (g, w, h) => { const k = g.createLinearGradient(0, 0, 0, h); k.addColorStop(0, H.cima); k.addColorStop(.62, H.baixo); k.addColorStop(1, H.baixo); g.fillStyle = k; g.fillRect(0, 0, w, h); });
   if (!fechado) cena.fog = new THREE.Fog(H.baixo, 30, 130);
   const g = grupo(cena);
   (MUNDO[nome] || MUNDO.vila)(g, s);
-  cena.add(new THREE.HemisphereLight(H.amb, H.solo, H.ambf * (fechado ? 1.25 : 1)));
-  const sol = new THREE.DirectionalLight(H.sol, H.forca * (fechado ? .75 : 1));
+  cena.add(new THREE.HemisphereLight(H.amb, H.solo, H.ambf * (fechado ? .9 : .9)));
+  const sol = new THREE.DirectionalLight(H.sol, H.forca * (fechado ? .6 : 1.15));
   const az = H.az * Math.PI / 180, el = Math.max(fechado ? 40 : 0, H.el) * Math.PI / 180;
   sol.position.set(Math.sin(az) * Math.cos(el) * 26, Math.sin(el) * 26, Math.cos(az) * Math.cos(el) * 26);
   sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048);

@@ -1,6 +1,6 @@
 // Modo "Desenho 3D": personagens 2D de cabeça redonda dentro de um mundo 3D com contorno a nanquim e foco de lente.
 // Tudo depende só do instante t, para o vídeo sair igual quadro a quadro.
-import { THREE, montarMundo, MUNDOS, HORAS, sorte, tela, lim } from './mundo.js';
+import { THREE, montarMundo, MUNDOS, HORAS, FECHADOS, sorte, tela, lim } from './mundo.js';
 import { criarObjeto, OBJETOS } from './objetos.js';
 import { desenhar, PAPEIS, NOMES, POSES, ROSTOS } from './elenco.js';
 
@@ -44,7 +44,10 @@ export const ACABA = {
       }
       cor = mix(cor, vec3(0.018, 0.008, 0.022), tinta * 0.92 * (1.0 - smoothstep(1.0, 6.0, r)));
       float lum = dot(cor, vec3(0.2126, 0.7152, 0.0722));
-      cor = mix(vec3(lum), cor, 1.12);
+      cor = mix(vec3(lum), cor, 1.2);
+      // luz quente, sombra azulada e um pouco mais de contraste
+      cor *= mix(vec3(0.93, 0.95, 1.12), vec3(1.07, 1.02, 0.94), smoothstep(0.04, 0.5, lum));
+      cor = mix(cor, cor * cor * (3.0 - 2.0 * min(cor, 1.0)), 0.16);
       gl_FragColor = vec4(cor, 1.0);
       #include <colorspace_fragment>
     }`,
@@ -157,13 +160,13 @@ export function desenho() {
       else if (tipo === 'coracoes') { const g = sprites(w, 'coracoes', '♥', '#ff5d7a', 5); g.children.forEach((s, i) => { const u = (kk * .5 + i / 5) % 1; s.position.set(alvoFx.x + Math.sin(i * 2.3 + u * 3) * .55, alvoFx.y + alvoFx.h * .55 + u * 1.1, alvoFx.z + .15); s.scale.setScalar(.12 + .14 * Math.sin(u * 3.14)); }); }
       else if (tipo === 'brilho') { const g = sprites(w, 'brilho', '✦', '#fff3a0', 7); g.children.forEach((s, i) => { const a = i * 2.39, u = (t * .8 + i * .29) % 1; s.position.set(alvoFx.x + Math.cos(a) * alvoFx.l * .55, alvoFx.y + alvoFx.h * (.25 + .75 * ((i * .37) % 1)), alvoFx.z + .25 + Math.sin(a) * .1); s.scale.setScalar(Math.sin(u * Math.PI) * .3 + .001); }); }
       else if (tipo === 'confete') chuvaDe(w, 'confete', 90, () => new THREE.PlaneGeometry(.09, .13), ['#ff5d7a', '#ffd23f', '#37e0ff', '#7ee07a', '#b48aff'], 1.1, .25, true, t);
-      else if (tipo === 'moedas') chuvaDe(w, 'moedas', 50, () => new THREE.CircleGeometry(.11, 14), ['#f4c542', '#ffd96a'], 2.6, .05, true, t);
+      else if (tipo === 'moedas') chuvaDe(w, 'moedas', 50, () => new THREE.CircleGeometry(.07, 14), ['#f4c542', '#ffd96a'], 2.6, .05, true, t);
       else if (tipo === 'chuva') chuvaDe(w, 'chuva', 320, () => new THREE.PlaneGeometry(.012, .36), ['#bfd8ff'], 9, 0, false, t);
       else if (tipo === 'neve') chuvaDe(w, 'neve', 220, () => new THREE.CircleGeometry(.03, 7), ['#ffffff'], .8, .3, false, t);
       else if (tipo === 'poeira' || tipo === 'explosao') {
         const forte = tipo === 'explosao', g = grupoFx(w, tipo, () => { const s = sorte(tipo), gr = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: forte ? '#ffc46a' : '#efe2cc', toneMapped: false }); for (let i = 0; i < 16; i++) { const e = new THREE.Mesh(new THREE.SphereGeometry(.14, 10, 8), m); e.userData.v = [i / 16 * 6.283 + s(), .6 + s(), s()]; gr.add(e); } return gr; });
         g.position.set(alvoFx.x, alvoFx.y, alvoFx.z); g.visible = kk < 1;
-        for (const e of g.children) { const [a, v, h] = e.userData.v, d = (1 - Math.exp(-kk * 4)) * v * (forte ? 1.9 : .9); e.position.set(Math.cos(a) * d, .12 + h * (forte ? 1.6 : .5) * kk, Math.sin(a) * d * .6 + .2); e.scale.setScalar(Math.max(.001, (forte ? 2.2 : 1.2) * (1 - kk) * (.5 + h))); }
+        for (const e of g.children) { const [a, v, h] = e.userData.v, d = (1 - Math.exp(-kk * 4)) * v * (forte ? 1.9 : .9); e.position.set(Math.cos(a) * d, .12 + h * (forte ? 1.6 : .5) * kk, Math.sin(a) * d * .6 + .2); e.scale.setScalar(Math.max(.001, (forte ? 1.3 : 1.2) * (1 - kk) * (.5 + h))); }
       }
     }
   }
@@ -182,11 +185,11 @@ export function desenho() {
     const foco = achar(P.foco), todos = atores.length ? [...atores, ...perto] : objetos;
     const vert = aspecto < 1, fov = vert ? 40 : 32, tv = Math.tan(rad(fov / 2)), th = tv * aspecto;
     let lista = foco ? [foco] : todos.length ? todos : [{ x: 0, y: 0, z: 0, h: 2, l: 2 }];
-    let fH = .5, fL = .86, yaw = 0, pitch = 4, mult = 1, corte = null;
+    let fH = .58, fL = .92, yaw = 0, pitch = 2, mult = 1, corte = null;
     if (nome === 'perto') { const s = foco || atores[0] || lista[0]; lista = [s]; corte = [.44, .98]; fH = .56; fL = .92; }
     else if (nome === 'detalhe') { lista = [foco || objetos[0] || lista[0]]; fH = .46; fL = .8; pitch = 12; }
-    else if (nome === 'medio') { fH = .52; fL = .9; }
-    else if (nome === 'dois') { lista = todos.length ? todos : lista; fH = .55; fL = .9; }
+    else if (nome === 'medio') { fH = .6; fL = .94; }
+    else if (nome === 'dois') { lista = todos.length ? todos : lista; fH = .6; fL = .94; }
     else if (nome === 'aberto') { lista = [...atores, ...objetos, ...(atores.length + objetos.length ? [] : lista)]; fH = .3; fL = .72; pitch = 11; }
     else if (nome === 'baixo') { pitch = -10; fH = .55; }
     else if (nome === 'alto') { pitch = 30; fH = .4; }
@@ -203,11 +206,17 @@ export function desenho() {
     else if (nome === 'girar') yaw = mist(-24, 24, u);
     else { mult = mist(1.035, .965, lin); yaw = mist(-2.5, 2.5, lin) * (i % 2 ? -1 : 1); } // nunca fica parada
     d *= mult * lim(num(P.distancia, 1), .5, 2.5);
+    // cada plano entra de um ângulo, com um "tranco" que desacelera; nos momentos fortes a câmera inclina
+    const lado = i % 2 ? -1 : 1, entra = Math.exp(-k * 8);
+    if (nome !== 'girar' && nome !== 'passeio') yaw += [0, -17, 13, -8, 19, -12][i % 6];
+    d *= 1 + .2 * entra; yaw += 9 * entra * lado;
+    const forte = nome === 'baixo' || lst(P.fx).some(f => /explosao|tremor|riscos/.test(f && f.tipo || f)) || lst(P.elenco).some(e => e && (e.rosto === 'chocado' || e.pose === 'caindo'));
+    const roll = rad((forte ? 6 : nome === 'perto' || nome === 'detalhe' ? 2.2 : 0) * lado);
     const meio = [cx, (base + topo) / 2 - tv * d * .02, z], cp = Math.cos(rad(pitch));
     const pos = [meio[0] + Math.sin(rad(yaw)) * cp * d, Math.max(.25, meio[1] + Math.sin(rad(pitch)) * d), meio[2] + Math.cos(rad(yaw)) * cp * d];
     pos[0] = lim(pos[0], -5.6, 5.6);
     const foca = lista[0];
-    return { pos, meio, fov, foco: Math.hypot(pos[0] - (nome === 'aberto' ? meio[0] : foca.x), pos[2] - (nome === 'aberto' ? meio[2] : foca.z)), desfoque: nome === 'aberto' || nome === 'revelar' ? .25 : nome === 'perto' || nome === 'detalhe' ? .85 : .38, alvoFx: foco || atores[0] || objetos[0] || { x: 0, y: 0, z: 0, h: 1.8, l: 1 } };
+    return { pos, meio, fov, roll, nome, foco: Math.hypot(pos[0] - (nome === 'aberto' ? meio[0] : foca.x), pos[2] - (nome === 'aberto' ? meio[2] : foca.z)), desfoque: nome === 'aberto' || nome === 'revelar' ? .25 : nome === 'perto' || nome === 'detalhe' ? .85 : .38, alvoFx: foco || atores[0] || objetos[0] || { x: 0, y: 0, z: 0, h: 1.8, l: 1 } };
   }
 
   function quadro(cfg, t, W, H) {
@@ -231,9 +240,12 @@ export function desenho() {
       const chave = JSON.stringify(s.est);
       if (chave !== a.chave) { desenhar(a.lona.getContext('2d'), escala, s.papel, s.est); a.textura.needsUpdate = true; a.chave = chave; }
       const respira = 1 + .012 * Math.sin(t * 2.4 + s.semente);
-      a.g.visible = true; a.g.position.set(s.x, s.y, s.z);
-      a.carta.scale.set(s.escala / Math.sqrt(respira), s.escala * respira, 1);
-      a.sombra.position.set(0, .008 - s.y, 0); a.sombra.scale.set(s.escala, .55 * s.escala, 1);
+      // o boneco "estica e assenta" quando o plano entra, pula quando comemora ou se assusta e balança o corpo
+      const mola = 1 + .11 * Math.exp(-k * 6) * Math.sin(k * 22 + n), pulo = s.est.pose === 'comemorar' ? Math.abs(Math.sin(k * 7 + n)) * .16 : s.est.rosto === 'chocado' && k < .5 ? Math.sin(k * 6.283) * .2 : 0;
+      a.g.visible = true; a.g.position.set(s.x, s.y + pulo, s.z);
+      a.carta.scale.set(s.escala / Math.sqrt(respira * mola), s.escala * respira * mola, 1);
+      a.carta.rotation.z = Math.sin(t * 1.7 + s.semente) * .022;
+      a.sombra.position.set(0, .008 - s.y - pulo, 0); a.sombra.scale.set(s.escala, .55 * s.escala, 1);
       cartas.push(a);
       atores.push({ nome: s.papel, x: s.x, y: s.y, z: s.z, h: alturaDe(s.papel) * s.escala, l: .92 * s.escala });
     });
@@ -262,7 +274,17 @@ export function desenho() {
     const fx = lst(P.fx).map(f => (typeof f === 'string' ? { tipo: f } : obj(f) ? f : {}));
     efeitos(w, fx, cam.alvoFx, k, t);
     const c = new THREE.PerspectiveCamera(cam.fov, W / H, .25, 320);
-    c.position.set(...cam.pos); c.lookAt(...cam.meio);
+    c.position.set(...cam.pos); c.lookAt(...cam.meio); c.rotateZ(cam.roll);
+    // um objeto bem perto da lente, no canto: dá profundidade (um a cada três planos abertos)
+    if (w.frente) for (const f of Object.values(w.frente)) f.visible = false;
+    if (i % 3 === 1 && cam.nome !== 'perto' && cam.nome !== 'detalhe') {
+      const tipo = FECHADOS.has(nome) ? ['vela', 'barril', 'bau'][i % 3] : ['barril', 'caixa', 'pedra'][(i / 3 | 0) % 3];
+      w.frente = w.frente || {};
+      let f = w.frente[tipo]; if (!f) { f = w.frente[tipo] = criarObjeto(tipo, {}).g; w.cena.add(f); }
+      const dist = Math.hypot(cam.pos[0] - cam.meio[0], cam.pos[2] - cam.meio[2]) * .7, tv = Math.tan(rad(cam.fov / 2));
+      const v = new THREE.Vector3((i % 2 ? -1 : 1) * tv * (W / H) * dist * 1.02, 0, -dist).applyQuaternion(c.quaternion).add(c.position);
+      f.visible = true; f.position.set(v.x, 0, v.z); f.scale.setScalar(.65);
+    }
     const tremor = fx.find(f => f.tipo === 'tremor' || f.tipo === 'explosao');
     if (tremor) { const q = k - num(tremor.em, 0); if (q >= 0 && q < .6) { const a = .07 * (1 - q / .6); c.position.x += Math.sin(q * 75) * a; c.position.y += Math.cos(q * 61) * a; } }
     for (const a of cartas) a.carta.rotation.y = Math.atan2(c.position.x - a.g.position.x, c.position.z - a.g.position.z);
