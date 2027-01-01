@@ -11,6 +11,7 @@
   const simples = t => String(t || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
 
   const desenhado = h => !!h && h.estilo === 'desenho';
+  const codigo = h => !!h && h.estilo === 'codigo';
   const eh = o => obj(o) && (obj(o.historia) || (Array.isArray(o.linhas) && Array.isArray(o.planos)));
 
   /* tempos de cada linha sem a voz pronta (estimativa) */
@@ -88,7 +89,7 @@
         if (som) sfx.push({ t: r2(p.t0 + num(obj(f) ? f.em : 0, 0)), type: som });
       }
     }
-    const style = obj(o.style) ? o.style : { music: { type: desenhado(h) ? 'mystery' : 'epic', vol: .55 } };
+    const style = obj(o.style) ? o.style : { music: { type: desenhado(h) || codigo(h) ? 'mystery' : 'epic', vol: .55 } };
     if (h.formato === '16:9') style.aspect = '16:9';
     const roteiro = $('script');
     if (roteiro && !roteiro.value.trim()) roteiro.value = h.linhas.join('\n');
@@ -261,7 +262,7 @@
       else if (P.corte === 'branco') { c.fillStyle = `rgba(255,255,255,${a})`; c.fillRect(0, 0, W, H); }
       else { c.globalAlpha = a; raios(60, 40, '#ffffff', 5); c.globalAlpha = 1; }
     }
-    if (h.mostrarTitulo !== false && (!desenhado(h) || t < 2.8)) titulo(h.titulo); // no desenho o título é só o gancho
+    if (h.mostrarTitulo !== false && ((!desenhado(h) && !codigo(h)) || t < 2.8)) titulo(h.titulo); // no desenho o título é só o gancho
     if (h.legendas !== false && h.mostrarLegendas !== false) {
       const l = h.legendas.find(x => t >= x.t0 && t < x.t1);
       if (l) { const zoom = 1 + .18 * (1 - lim((t - l.t0) / .12)); let s = (H > W ? 92 : 70) * zoom; c.font = `900 ${s}px "Arial Black",Impact,sans-serif`; const w = c.measureText(l.texto.toUpperCase()).width; if (w > W * .9) s *= W * .9 / w; contorno(l.texto.toUpperCase(), W / 2, H * (H > W ? .775 : .86), s, /\d|dez|mil|nunca/i.test(l.texto) ? '#ffd23f' : '#ffffff'); }
@@ -291,6 +292,7 @@
     // o editor e os estilos visuais mexem nas cenas do vídeo explicativo: nos outros modos eles saem da tela
     document.body.classList.toggle('ehistoria', !!(st && st.historia));
     if (!st || !st.historia) return baseDraw(st, t);
+    if (codigo(st.historia)) return doCodigo(st, t);
     if (!pronto()) { carregar().then(() => drawFrame(st, t)).catch(() => {}); return aviso('Carregando o 3D…'); }
     const h = compilada(st), tt = lim(t, 0, h.total - .001);
     let q;
@@ -299,10 +301,26 @@
     c.save(); c.setTransform(S, 0, 0, S, 0, 0); c.drawImage(q.canvas, 0, 0, W, H); camadas(h, q, tt); c.restore();
   };
 
+  /* cena em JavaScript: o quadro vem de um Worker, então chega um instante depois */
+  const compiladaCodigo = st => compilar(st.historia);
+  function doCodigo(st, t) {
+    const h = compiladaCodigo(st), tt = lim(t, 0, h.total - .001);
+    const r = window.CENA3D.olhar(h, tt, cv.width, cv.height, () => drawFrame(st, t));
+    if (r.erro) return aviso('Erro no código: ' + r.erro.slice(0, 40));
+    if (!r.bitmap) return aviso('Carregando o 3D…');
+    c.save(); c.setTransform(S, 0, 0, S, 0, 0); c.drawImage(r.bitmap, 0, 0, W, H); camadas(h, { plano: 0, golpes: [] }, tt); c.restore();
+  }
+  // usado na exportação: espera o quadro exato ficar pronto antes de desenhar
+  async function preparar(st, t) {
+    if (!st || !codigo(st.historia)) return;
+    const h = compiladaCodigo(st);
+    await window.CENA3D.preparar(h, lim(t, 0, h.total - .001), cv.width, cv.height);
+  }
+
   const basePreload = preloadIcons;
   preloadIcons = async function (st) {
     if (!st || !st.historia) return basePreload(st);
-    await carregar();
+    if (!codigo(st.historia)) await carregar();
   };
 
   /* ---------- painel: escolher o tipo de vídeo ---------- */
@@ -310,6 +328,7 @@
   const MODOS = {
     normal: { nome: 'Explicativo' },
     desenho: { nome: 'Desenho 3D', guia: 'DESENHO_GUIA', exemplo: 'desenho-exemplo.json', ex: 'Ex.: o rei que proibiu os relógios', dica: 'Bonecos redondos num mundo 3D com contorno preto, um plano por frase.' },
+    codigo: { nome: '3D em código', guia: 'CODIGO_GUIA', exemplo: 'codigo-exemplo.json', ex: 'Ex.: como um balão levou o homem ao céu', dica: 'A IA programa a cena em JavaScript (Three.js). Roteiro e textos seguem em JSON.' },
     ese: { nome: 'E se…', guia: 'HISTORIA_GUIA', exemplo: 'historia-exemplo.json', ex: 'Ex.: E se você carregasse um sino por 10 anos?', dica: 'História em 3D com lutas, giz e vários cenários.' },
   };
   let modo = 'normal';
@@ -344,7 +363,7 @@
     barra.onclick = e => { const b = e.target.closest('[data-m]'); if (b) escolher(b.dataset.m); };
     const pedido = () => `Título ou ideia: ${ideia.value.trim() || 'crie um título novo'}\nDuração: ${$('aisec').value} segundos.`;
     $('hex').onclick = async () => { if (busy) return; try { const r = await fetch(MODOS[modo].exemplo); if (!r.ok) throw new Error('arquivo não encontrado'); abrir(await r.text()); log('Exemplo carregado. Gere a voz no passo 2 e depois toque em "Gerar vídeo".'); } catch (e) { log('Não consegui abrir o exemplo: ' + e.message); } };
-    $('hcop').onclick = async () => { const t = (window[MODOS[modo].guia] || '') + '\n\n' + pedido(); try { await navigator.clipboard.writeText(t); log('Pedido copiado. Cole em qualquer IA e traga o JSON para "História em JSON", em Avançado.'); } catch { log('Não consegui copiar.'); } };
+    $('hcop').onclick = async () => { const t = (window[MODOS[modo].guia] || '') + '\n\n' + pedido(); try { await navigator.clipboard.writeText(t); log('Pedido copiado. Cole em qualquer IA e traga a resposta inteira para "História em JSON", em Avançado.'); } catch { log('Não consegui copiar.'); } };
     const gerarNormal = $('aigo').onclick;
     $('aigo').onclick = async () => {
       if (modo === 'normal') return gerarNormal();
@@ -358,5 +377,7 @@
     };
     escolher(modo);
   }
-  window.HISTORIA = { eh, converter, ajustar, compilar };
+  // resposta de outra IA em dois blocos (JSON + JavaScript) vira um JSON só
+  $('story').addEventListener('input', () => { const o = window.juntarCodigo($('story').value); if (o) $('story').value = JSON.stringify(o, null, 1); });
+  window.HISTORIA = { eh, converter, ajustar, compilar, preparar };
 })();

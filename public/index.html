@@ -1245,9 +1245,10 @@ async function run0(rec_){ENGERR.clear();
   const gain=Math.min(story.historia?1:1e9,.5*rms(voiceBuf.getChannelData(0),Math.floor(total*voiceBuf.sampleRate))/Math.max(1e-6,rms(bd,bd.length)));
   /* Vídeo em 3D: monta quadro a quadro, para sair liso em qualquer aparelho. Se não der, grava em tempo real como antes. */
   if(rec_&&window.LISO&&LISO.quer(story)){let blob=null;
-    try{blob=await LISO.gerar({total,voz:voiceBuf,fundo:bed,ganho:gain,fade:EX?.05:.5,fps:+$('fps').value||30,desenhar:t=>drawFrame(story,t),
+    try{blob=await LISO.gerar({total,voz:voiceBuf,fundo:bed,ganho:gain,fade:EX?.05:.5,fps:+$('fps').value||30,preparar:t=>window.HISTORIA&&HISTORIA.preparar(story,t),desenhar:t=>drawFrame(story,t),
       progresso:p=>{$('bar').value=p*100;log(`Montando o vídeo em 3D: ${Math.round(p*100)}%. Deixe o app aberto.`)}})}
-    catch(e){console.warn('quadro a quadro:',e)}
+    catch(e){console.warn('quadro a quadro:',e);
+      if(story.historia&&story.historia.estilo==='codigo'){log('Não montei o vídeo. Erro no código da cena: '+e.message);$('bar').value=0;busy=false;$('gen').disabled=$('prev').disabled=false;return}}
     if(blob){await entregar(blob,'mp4',total,EX,T);$('bar').value=0;busy=false;$('gen').disabled=$('prev').disabled=false;return}}
   const dest=ac.createMediaStreamDestination(),vs=ac.createBufferSource(),gv=ac.createGain(),bs=ac.createBufferSource(),gb=ac.createGain();
   vs.buffer=voiceBuf;bs.buffer=bed;gb.gain.value=gain;vs.connect(gv);bs.connect(gb);gv.connect(dest);gb.connect(dest);
@@ -1534,8 +1535,8 @@ function coverTitle(txt){const W0=cv.width,H0=cv.height,land=W0>H0;let size=Math
   for(;;){c.font=`900 ${size}px "Arial Black",Impact,sans-serif`;lines=[];let cur='';for(const w of words){const t=cur?cur+' '+w:w;if(c.measureText(t).width>maxW&&cur){lines.push(cur);cur=w}else cur=t}if(cur)lines.push(cur);if(lines.length<=4||size<24)break;size=Math.round(size*.9)}
   const lh=size*1.12,y0=Math.round(H0*(land?.08:.1)),h=y0+lines.length*lh+size*.6,g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'rgba(0,0,0,.6)');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(0,0,W0,h);
   lines.forEach((l,i)=>{const y=y0+i*lh;c.lineJoin='round';c.lineWidth=size*.2;c.strokeStyle='#111';c.strokeText(l,W0/2,y);c.fillStyle=i===lines.length-1?'#ffd93b':'#fff';c.fillText(l,W0/2,y)});c.restore()}
-$('covdl').onclick=()=>{if(busy)return;if(!readStory())return;sizeCanvas();const s0=story.scenes[0],t=Math.max(.05,(+s0.t0||0)+((+s0.t1||2)-(+s0.t0||0))*.55);
-  try{drawFrame(story,t);const ti=($('covtitle').checked?String(storyName||'').trim().slice(0,80):'');if(ti)coverTitle(ti)}catch(e){return log('Não consegui desenhar a capa: '+e.message)}
+$('covdl').onclick=async()=>{if(busy)return;if(!readStory())return;sizeCanvas();const s0=story.scenes[0],t=Math.max(.05,(+s0.t0||0)+((+s0.t1||2)-(+s0.t0||0))*.55);
+  try{if(window.HISTORIA)await HISTORIA.preparar(story,t);drawFrame(story,t);const ti=($('covtitle').checked?String(storyName||'').trim().slice(0,80):'');if(ti)coverTitle(ti)}catch(e){return log('Não consegui desenhar a capa: '+e.message)}
   cv.toBlob(b=>{if(!b)return log('O navegador não conseguiu gerar a imagem da capa.');dlBlob(b,slug(storyName)+'-capa.png');log(`Capa salva: ${cv.width}x${cv.height} px (${slug(storyName)}-capa.png).`);try{drawFrame(story,.5)}catch{}},'image/png')};
 scriptInfo();hUI();
 </script>
@@ -1550,6 +1551,8 @@ scriptInfo();hUI();
 <script src="js/canal.js"></script>
 <script src="js/historia-guia.js"></script>
 <script src="js/desenho-guia.js"></script>
+<script src="js/codigo-guia.js"></script>
+<script src="js/cena3d.js"></script>
 <script src="js/historia.js"></script>
 <script src="js/guia.js"></script>
 <script src="js/cupom.js"></script>

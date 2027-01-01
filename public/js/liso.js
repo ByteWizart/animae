@@ -19,7 +19,7 @@
   }
 
   // devolve o MP4 pronto, ou null se este aparelho não souber codificar
-  async function gerar({ total, voz, fundo, ganho, fade, fps, desenhar, progresso }) {
+  async function gerar({ total, voz, fundo, ganho, fade, fps, preparar, desenhar, progresso }) {
     const W0 = cv.width, H0 = cv.height, br = Math.max(W0, H0) > 1280 ? 12e6 : 7e6;
     const video = await primeiro(VideoEncoder, [
       ...['avc1.6400', 'avc1.4d00', 'avc1.42e0'].map(p => ({ mux: 'avc', enc: { codec: p + (fps > 30 ? '2a' : '28'), width: W0, height: H0, bitrate: br, framerate: fps } })),
@@ -45,7 +45,9 @@
       const n = Math.round(total * fps);
       for (let i = 0; i < n; i++) {
         if (erro) throw erro;
-        desenhar(Math.min(i / fps, total - .001));
+        const t = Math.min(i / fps, total - .001);
+        if (preparar) await preparar(t);
+        desenhar(t);
         const f = new VideoFrame(cv, { timestamp: Math.round(i / fps * 1e6), duration: Math.round(1e6 / fps) });
         venc.encode(f, { keyFrame: i % (fps * 2) === 0 }); f.close();
         while (venc.encodeQueueSize > 4 && !erro) await pausa();

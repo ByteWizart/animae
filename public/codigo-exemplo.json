@@ -1,0 +1,15 @@
+{
+ "historia": {
+  "estilo": "codigo",
+  "titulo": "O Saco Que Voou",
+  "linhas": [
+   "Um dia, disseram que gente nunca ia voar.",
+   "Dois irmãos encheram um saco com ar quente.",
+   "E o saco começou a subir.",
+   "O povo não acreditou no que viu.",
+   "Foi assim que o balão levou o homem ao céu."
+  ],
+  "fim": 1.4,
+  "codigo": "function montar({ THREE, ajuda, camera, tempos, total }) {\n  const cena = ajuda.mundo('vila', 'dia');\n  const inventor = ajuda.personagem(cena, 'inventor');\n  const povo = ajuda.personagem(cena, 'mulher');\n  povo.position.set(0.85, 0, -0.4);\n  const balao = ajuda.grupo(cena, -0.8, 0, -1.2);\n  ajuda.peca(balao, ajuda.esf(1), '#d8453a', 0, 2.4, 0).scale.y = 1.2;\n  ajuda.peca(balao, ajuda.aro(0.98, 0.07), '#f4c542', 0, 2.4, 0).rotation.x = Math.PI / 2;\n  for (const x of [-0.3, 0.3]) ajuda.peca(balao, ajuda.cil(0.015, 0.015, 1), '#5a3b28', x, 1, 0);\n  ajuda.bloco(balao, 0.8, 0.5, 0.8, '#a06a3a', 'tabuas', 0, 0.35, 0);\n  const suave = p => { p = Math.min(1, Math.max(0, p)); return p * p * (3 - 2 * p); };\n  return function quadro(t) {\n    const subida = suave((t - tempos[2][0]) / (tempos[4][1] - tempos[2][0]));\n    balao.position.y = subida * 3.2;\n    balao.rotation.y = t * 0.3;\n    balao.scale.setScalar(0.35 + 0.65 * suave((t - tempos[1][0]) / 1.2));\n    inventor.position.set(-0.45, 0, 0.3);\n    inventor.fazer({ pose: t < tempos[2][0] ? 'apontar' : 'comemorar', rosto: 'feliz', olha: 'esq' });\n    povo.fazer({ pose: t < tempos[3][0] ? 'cruzar' : 'apontar', rosto: t < tempos[3][0] ? 'bravo' : 'chocado', olha: 'esq' });\n    const giro = Math.sin(t / total * Math.PI) * 1.2;\n    camera.position.set(giro, 2 + subida * 1.4, 8 - suave(t / total) * 1.2);\n    camera.lookAt(-0.2, 1.4 + subida * 1.9, -0.6);\n    return cena;\n  };\n}"
+ }
+}

@@ -1,4 +1,4 @@
-Código de terceiros incluído em vendor/fundo3d.js
+Código de terceiros incluído em vendor/fundo3d.js e vendor/cena3d.js
 
 three.js - https://github.com/mrdoob/three.js
 Copyright (c) 2010-2024 Three.js Authors - MIT License (mesmo texto abaixo)
