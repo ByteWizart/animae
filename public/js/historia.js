@@ -378,6 +378,15 @@
     escolher(modo);
   }
   // resposta de outra IA em dois blocos (JSON + JavaScript) vira um JSON só
-  $('story').addEventListener('input', () => { const o = window.juntarCodigo($('story').value); if (o) $('story').value = JSON.stringify(o, null, 1); });
+  let esperando = 0;
+  $('story').addEventListener('input', () => {
+    clearTimeout(esperando);
+    esperando = setTimeout(() => {
+      const o = window.juntarCodigo($('story').value, $('script').value.split('\n').map(s => s.trim()).filter(Boolean));
+      if (!o) return;
+      abrir(JSON.stringify(o, null, 1));
+      log('Código recebido: ' + o.historia.linhas.length + ' frases no roteiro. Agora gere a voz.');
+    }, 400);
+  });
   window.HISTORIA = { eh, converter, ajustar, compilar, preparar };
 })();

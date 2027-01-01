@@ -32,16 +32,36 @@ AJUDAS (opcionais)
 - ajuda.objeto(cena, tipo, {texto}): moedas saco bau caixa barril mesa livro placa cartaz lampada vela fogueira tocha foguete barco torre arvore casa bandeira coroa espada escudo relogio balao carroca pedra bolo chave carta frasco telescopio estatua trono cama porta cerca poco canhao sino.
 - ajuda.mat(cor) material de desenho; ajuda.peca(pai, geometria, cor, x, y, z); ajuda.caixa(w,h,d), ajuda.cil(rt,rb,h), ajuda.esf(r), ajuda.cone(r,h), ajuda.aro(r,t); ajuda.grupo(pai, x, y, z).`;
 
-  // junta a resposta em dois blocos (```json + ```js) num JSON só; devolve null se não for esse formato
-  function juntar(texto) {
-    const t = String(texto || ''), js = /```(?:js|javascript)\s*\n([\s\S]*?)```/i.exec(t);
-    if (!js) return null;
-    const resto = t.replace(js[0], ''), a = resto.indexOf('{'), b = resto.lastIndexOf('}');
-    try {
-      const o = JSON.parse(resto.slice(a, b + 1)), h = o.historia || o;
-      h.estilo = 'codigo'; h.codigo = js[1].trim();
-      return o.historia ? o : { historia: h };
-    } catch { return null; }
+  // aceita o que a pessoa colar: com ou sem as três crases (o botão "copiar" não as leva), JSON + JavaScript ou só o JavaScript.
+  // Devolve a história num JSON só, ou null se não houver JavaScript solto no texto.
+  function fimDoObjeto(t, a) {
+    let n = 0, aspas = false;
+    for (let i = a; i < t.length; i++) {
+      const c = t[i];
+      if (aspas) { if (c === '\\') i++; else if (c === '"') aspas = false; }
+      else if (c === '"') aspas = true;
+      else if (c === '{') n++;
+      else if (c === '}' && !--n) return i + 1;
+    }
+    return -1;
+  }
+  function juntar(texto, linhas) {
+    const t = String(texto || '').replace(/^[ \t]*(```[a-z]*|json|js|javascript)[ \t]*$/gim, '');
+    if (!/function\s+montar\s*\(/.test(t)) return null;
+    let o = null, codigo = t;
+    // o JSON da história é o primeiro objeto que se deixa ler e tem "linhas"
+    for (let a = t.indexOf('{'); a >= 0 && !o; a = t.indexOf('{', a + 1)) {
+      const b = fimDoObjeto(t, a);
+      if (b < 0) continue;
+      try { const j = JSON.parse(t.slice(a, b)), h = j.historia || j; if (Array.isArray(h.linhas)) { o = j.historia ? j : { historia: h }; codigo = t.slice(0, a) + t.slice(b); } } catch { /* era código */ }
+    }
+    if (!o) {
+      if (t.trim().startsWith('{') || !linhas || !linhas.length) return null;
+      o = { historia: { titulo: '', linhas } };
+    }
+    o.historia.estilo = 'codigo';
+    o.historia.codigo = codigo.trim();
+    return o;
   }
   if (typeof module !== 'undefined' && module.exports) module.exports = { guia, juntar }; else { g.CODIGO_GUIA = guia; g.juntarCodigo = juntar; }
 })(this);
