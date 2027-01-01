@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { montarMundo, MUNDOS, peca, grupo, bloco, mat, caixa, cil, esf, cone, aro, sorte, tela } from '../desenho/mundo.js';
 import { criarObjeto, OBJETOS } from '../desenho/objetos.js';
 import { desenhar, PAPEIS, NOMES, POSES, ROSTOS } from '../desenho/elenco.js';
+import { ACABA } from '../desenho/motor.js';
 
 const enviar = self.postMessage.bind(self);
 for (const nome of ['indexedDB', 'caches', 'BroadcastChannel', 'Worker', 'SharedWorker', 'importScripts', 'fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'postMessage', 'close']) {
@@ -13,7 +14,56 @@ for (const nome of ['indexedDB', 'caches', 'BroadcastChannel', 'Worker', 'Shared
 self.document = { createElement: () => new OffscreenCanvas(1, 1) };
 
 const U = .00225;
-let ren = null, cena = null, camera = null, quadro = null, atores = [];
+let ren = null, cena = null, camera = null, quadro = null, atores = [], alvoRT = null, fim = null, camFim = null, cenaFim = null, foco = 0;
+const lim = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const suave = p => { p = lim(p); return p * p * (3 - 2 * p); };
+
+/* ---------- ferramentas prontas: a IA erra menos quando não precisa reinventar ---------- */
+// quanto já passou de um intervalo [início, fim], de 0 a 1, com aceleração suave
+const trecho = (t, intervalo) => suave((t - intervalo[0]) / Math.max(.01, intervalo[1] - intervalo[0]));
+// aparece "saltando" a partir do segundo dado
+function surgir(obj, t, inicio, dura = .45, escala = 1) {
+  const p = lim((t - inicio) / dura) - 1;
+  obj.visible = t >= inicio; obj.scale.setScalar(Math.max(.001, escala * (1 + 2.9 * p * p * p + 1.9 * p * p)));
+}
+// enquadra um objeto no vídeo vertical: a distância sai do tamanho dele
+const caixaAlvo = new THREE.Box3(), meio = new THREE.Vector3(), tam = new THREE.Vector3();
+function enquadrar(alvo, { folga = 1.5, giro = 0, altura = 8, subir = 0 } = {}) {
+  const lista = Array.isArray(alvo) ? alvo : [alvo];
+  caixaAlvo.makeEmpty(); for (const o of lista) { o.updateWorldMatrix(true, true); caixaAlvo.expandByObject(o); }
+  if (caixaAlvo.isEmpty()) return;
+  caixaAlvo.getCenter(meio); caixaAlvo.getSize(tam);
+  const tv = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), d = Math.max(2.5, Math.max(tam.y / (2 * tv), tam.x / (2 * tv * camera.aspect)) * folga);
+  const g = THREE.MathUtils.degToRad(giro), a = THREE.MathUtils.degToRad(altura);
+  camera.position.set(meio.x + Math.sin(g) * Math.cos(a) * d, Math.max(.3, meio.y + Math.sin(a) * d), meio.z + Math.cos(g) * Math.cos(a) * d);
+  meio.y += subir - tam.y * .1; camera.lookAt(meio); // um pouco abaixo do meio: sobra lugar para a legenda
+  foco = camera.position.distanceTo(meio);
+}
+// texto que flutua na cena, sempre de frente
+function texto(alvo, frase, cor = '#ffd23f', altura = .5) {
+  const lona = new OffscreenCanvas(1024, 192), c = lona.getContext('2d');
+  c.font = '900 110px "Arial Black",Impact,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = 24; c.strokeStyle = '#140a26';
+  const s = String(frase).slice(0, 24); c.strokeText(s, 512, 100, 980); c.fillStyle = cor; c.fillText(s, 512, 100, 980);
+  const mapa = new THREE.CanvasTexture(lona); mapa.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: mapa, alphaTest: .4, fog: false }));
+  const g = new THREE.Group(); g.add(sp); sp.scale.set(altura * 1024 / 192, altura, 1); alvo.add(g);
+  return g;
+}
+// partículas: devolve uma função para chamar no quadro(t)
+const EFEITOS = { confete: [110, ['#ff5d7a', '#ffd23f', '#37e0ff', '#7ee07a'], -1.1, .09], chuva: [320, ['#bfd8ff'], -9, .02], neve: [220, ['#ffffff'], -.8, .05], moedas: [60, ['#f4c542', '#ffd96a'], -2.6, .14], brilho: [40, ['#fff3a0'], .3, .07], fumaca: [45, ['#d9d4cf'], .9, .18] };
+function efeito(alvo, tipo, { x = 0, y = 0, z = 0, largura = 7, altura = 7 } = {}) {
+  const [n, cores, vel, r] = EFEITOS[tipo] || EFEITOS.confete, s = sorte('fx' + tipo), g = new THREE.Group(); g.position.set(x, y, z); alvo.add(g);
+  const geo = tipo === 'chuva' ? new THREE.PlaneGeometry(r, r * 16) : new THREE.CircleGeometry(r, tipo === 'confete' ? 4 : 10);
+  const mats = cores.map(c => new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide, toneMapped: false }));
+  const itens = Array.from({ length: n }, (_, i) => { const m = new THREE.Mesh(geo, mats[i % mats.length]); g.add(m); return [m, (s() - .5) * largura, s() * altura, (s() - .5) * largura * .6, s() * 7]; });
+  return (t, inicio = 0) => {
+    g.visible = t >= inicio;
+    for (const [m, px, py, pz, f] of itens) {
+      m.position.set(px + Math.sin(t * 2 + f) * .15, ((py + (t - inicio) * vel * (.8 + f / 18)) % altura + altura) % altura, pz);
+      if (tipo === 'confete' || tipo === 'moedas') m.rotation.set(t * 3 + f, t * 2 + f, f);
+    }
+  };
+}
 
 function personagem(alvo, quem) {
   const papel = PAPEIS[quem] ? quem : 'povo', lona = new OffscreenCanvas(900, 1500), textura = new THREE.CanvasTexture(lona);
@@ -48,10 +98,15 @@ const ajuda = {
   mundo: (nome, hora) => montarMundo(MUNDOS.includes(nome) ? nome : 'vila', hora).cena,
   objeto: (alvo, tipo, opcoes) => { const item = criarObjeto(OBJETOS.includes(tipo) ? tipo : 'caixa', opcoes || {}); alvo.add(item.g); return item.g; },
   personagem, peca, grupo, bloco, mat, caixa, cil, esf, cone, aro, sorte, tela,
+  suave, trecho, surgir, enquadrar, texto, efeito,
 };
 
 function iniciar({ codigo, W, H, linhas, tempos, total }) {
-  ren = new THREE.WebGLRenderer({ canvas: new OffscreenCanvas(W, H), antialias: true });
+  ren = new THREE.WebGLRenderer({ canvas: new OffscreenCanvas(W, H), antialias: false });
+  // mesmo acabamento do "Desenho 3D": contorno a nanquim e fundo desfocado
+  alvoRT = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(W, H, THREE.UnsignedIntType) });
+  fim = new THREE.ShaderMaterial({ ...ACABA, depthTest: false, depthWrite: false, uniforms: { tCor: { value: alvoRT.texture }, tFundo: { value: alvoRT.depthTexture }, px: { value: new THREE.Vector2(1 / W, 1 / H) }, perto: { value: .25 }, longe: { value: 320 }, foco: { value: 5 }, forca: { value: 0 }, raio: { value: 0 }, traco: { value: Math.max(1, 1.9 * Math.min(W, H) / 1080) } } });
+  cenaFim = new THREE.Scene(); cenaFim.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), fim)); camFim = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   ren.setSize(W, H, false); ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap;
   cena = cenaVazia(); camera = new THREE.PerspectiveCamera(40, W / H, .1, 400); camera.position.set(0, 2.2, 7); camera.lookAt(0, 1.2, 0);
   const rnd = sorte(codigo.length); Math.random = rnd; // o mesmo código gera sempre o mesmo vídeo
@@ -65,10 +120,15 @@ function iniciar({ codigo, W, H, linhas, tempos, total }) {
 self.onmessage = ({ data }) => {
   try {
     if (data.tipo === 'iniciar') { iniciar(data); return enviar({ id: data.id }); }
+    foco = 0;
     const outra = quadro(data.t), alvo = outra && outra.isScene ? outra : cena;
     camera.updateMatrixWorld();
-    for (const a of atores) a.rotation.y = Math.atan2(camera.position.x - a.position.x, camera.position.z - a.position.z);
-    ren.render(alvo, camera);
+    for (const a of atores) { a.getWorldPosition(meio); a.rotation.y = Math.atan2(camera.position.x - meio.x, camera.position.z - meio.z); }
+    if (!foco) { const a = atores.find(x => x.visible && x.parent === alvo); if (a) a.getWorldPosition(meio).y += 1; else meio.set(0, 1, 0); foco = camera.position.distanceTo(meio); }
+    camera.near = .25; camera.far = 320; camera.updateProjectionMatrix();
+    const min = Math.min(ren.domElement.width, ren.domElement.height) / 1080;
+    fim.uniforms.foco.value = foco; fim.uniforms.forca.value = 90 * min * .4 * foco / 4; fim.uniforms.raio.value = 13 * min * .4;
+    ren.setRenderTarget(alvoRT); ren.render(alvo, camera); ren.setRenderTarget(null); ren.render(cenaFim, camFim);
     const bitmap = ren.domElement.transferToImageBitmap();
     enviar({ id: data.id, bitmap }, [bitmap]);
   } catch (e) { enviar({ id: data.id, erro: String((e && e.message) || e).slice(0, 200) }); }

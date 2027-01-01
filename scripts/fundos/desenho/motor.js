@@ -16,7 +16,7 @@ const salta = p => { p = lim(p); const c = 1.9; return 1 + (c + 1) * Math.pow(p 
 const U = .00225; // metros por unidade do desenho (o cartão tem 600 x 1000 unidades)
 
 /* ---------- acabamento: traço a nanquim (pelas quinas de profundidade) e desfoque de lente ---------- */
-const ACABA = {
+export const ACABA = {
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
   fragmentShader: `
     uniform sampler2D tCor, tFundo; uniform vec2 px; uniform float perto, longe, foco, forca, raio, traco;

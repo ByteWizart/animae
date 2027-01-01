@@ -24,7 +24,30 @@ REGRAS DO CÓDIGO
 - Cada frase muda algo na tela; a câmera nunca fica parada. Chão em y = 0, ação perto da origem, vídeo vertical: câmera a 5–10 de distância.
 - Já há luzes e céu em cena.
 
-AJUDAS (opcionais)
+DIREÇÃO (é o que separa um vídeo bom de um parado)
+- Um plano por frase: mude o enquadramento a cada tempos[i]. Comece perto, no rosto ou no objeto principal.
+- Mostre cada frase ao pé da letra: o que é dito aparece, se mexe ou reage.
+- Personagens reagem: troquem rosto e pose quando algo acontece.
+- Um efeito forte ou um texto na última frase.
+
+EXEMPLO DE quadro(t)
+  return function quadro(t) {
+    const i = Math.max(0, tempos.findIndex((x, k) => t < (tempos[k + 1] ? tempos[k + 1][0] : Infinity)));
+    heroi.fazer({ pose: i > 1 ? 'comemorar' : 'apontar', rosto: i > 1 ? 'feliz' : 'normal' });
+    ajuda.surgir(bola, t, tempos[1][0]);
+    const p = ajuda.trecho(t, tempos[i]);
+    if (i === 0) ajuda.enquadrar(heroi, { folga: 1.2, giro: -8 + p * 8 });
+    else ajuda.enquadrar([heroi, bola], { folga: 1.5, giro: 10 - p * 16 });
+    festa(t, tempos[tempos.length - 1][0]);
+    return cena;
+  };
+
+AJUDAS (use, em vez de fazer na mão)
+- ajuda.enquadrar(objetoOuLista, {folga, giro, altura, subir}): põe a câmera mostrando o alvo inteiro no vídeo vertical. folga 1.2 = perto, 2.5 = longe; giro e altura em graus. Enquadre personagens e objetos seus, nunca a cena inteira.
+- ajuda.trecho(t, [a, b]): de 0 a 1, suave. ajuda.suave(p).
+- ajuda.surgir(objeto, t, segundo): faz o objeto aparecer saltando.
+- ajuda.efeito(cena, tipo, {x,y,z}): crie no montar (confete, chuva, neve, moedas, brilho, fumaca); devolve fx(t, segundoEmQueComeça) para chamar no quadro.
+- ajuda.texto(cena, "ATÉ 24 LETRAS", cor, altura): texto flutuante (um Group; posicione-o).
 - ajuda.mundo(nome, hora): devolve uma cena pronta e iluminada. nome: vila, ponte, castelo, palacio, deserto, mar, floresta, neve, cidade, laboratorio, sala, estudio. hora: dia, tarde, noite, amanhecer. Crie no montar e devolva no quadro.
 - ajuda.personagem(cena, quem): boneco de cabeça redonda (um Group). Mova com position; mude com boneco.fazer({pose, rosto, olha, andando, fase}).
   quem: curioso rei rainha soldado cavaleiro cientista inventor homem mulher menino menina velho sabio comerciante marinheiro pirata fazendeiro medico juiz ladrao rico operario cozinheiro farao povo.

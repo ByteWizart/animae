@@ -306,9 +306,25 @@
   function doCodigo(st, t) {
     const h = compiladaCodigo(st), tt = lim(t, 0, h.total - .001);
     const r = window.CENA3D.olhar(h, tt, cv.width, cv.height, () => drawFrame(st, t));
+    erroCodigo(h, r.erro);
     if (r.erro) return aviso('Erro no código: ' + r.erro.slice(0, 40));
     if (!r.bitmap) return aviso('Carregando o 3D…');
     c.save(); c.setTransform(S, 0, 0, S, 0, 0); c.drawImage(r.bitmap, 0, 0, W, H); camadas(h, { plano: 0, golpes: [] }, tt); c.restore();
+  }
+  // erro no código: mostra inteiro e oferece o pedido de correção pronto para colar na IA
+  let erroDito = '', botao = null;
+  function erroCodigo(h, erro) {
+    if (!botao) {
+      botao = document.createElement('button'); botao.type = 'button'; botao.className = 'sec sm'; botao.id = 'corrigir'; botao.hidden = true; botao.textContent = 'Copiar pedido de correção para a IA';
+      $('story').after(botao);
+      botao.onclick = async () => {
+        const pedido = `${window.CODIGO_GUIA}\n\nO código abaixo deu este erro: ${erroDito}\nCorrija e responda com os dois blocos completos.\n\n\`\`\`json\n${JSON.stringify({ historia: { estilo: 'codigo', titulo: story.historia.titulo, linhas: story.historia.linhas } })}\n\`\`\`\n\`\`\`js\n${story.historia.codigo}\n\`\`\``;
+        try { await navigator.clipboard.writeText(pedido); log('Pedido copiado. Cole na IA e traga a resposta para "História em JSON".'); } catch { log('Não consegui copiar.'); }
+      };
+    }
+    botao.hidden = !erro;
+    if (erro && erro !== erroDito) { log('Erro no código da cena: ' + erro); $('advanced').open = true; }
+    if (erro) erroDito = erro;
   }
   // usado na exportação: espera o quadro exato ficar pronto antes de desenhar
   async function preparar(st, t) {
