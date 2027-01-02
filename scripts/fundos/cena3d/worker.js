@@ -5,6 +5,7 @@ import { montarMundo, MUNDOS, peca, grupo, bloco, mat, caixa, cil, esf, cone, ar
 import { criarObjeto, OBJETOS } from '../desenho/objetos.js';
 import { desenhar, PAPEIS, NOMES, POSES, ROSTOS } from '../desenho/elenco.js';
 import { ACABA } from '../desenho/motor.js';
+import { ferramentas } from './ricks.js';
 
 const enviar = self.postMessage.bind(self);
 for (const nome of ['indexedDB', 'caches', 'BroadcastChannel', 'Worker', 'SharedWorker', 'importScripts', 'fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'postMessage', 'close']) {
@@ -140,6 +141,7 @@ function iniciar({ codigo, W, H, linhas, tempos, total }) {
   const montar = new Function(`"use strict";\n${limpo}\n;return typeof montar === 'function' ? montar : null;`)();
   if (!montar) throw new Error('o código precisa ter a função montar()');
   fx = []; montando = true;
+  Object.assign(ajuda, ferramentas({ camera, lona: lona2d, objeto: ajuda.objeto, enquadrar, olhando: () => meio }));
   quadro = montar({ THREE, cena, camera, ajuda, linhas, tempos, total, largura: W, altura: H, tela2d: lona2d, renderizador: ren, ELENCO: NOMES, OBJETOS, MUNDOS });
   if (typeof quadro !== 'function') throw new Error('montar() precisa devolver a função quadro(t)');
   montando = false;

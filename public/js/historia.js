@@ -89,6 +89,11 @@
         if (som) sfx.push({ t: r2(p.t0 + num(obj(f) ? f.em : 0, 0)), type: som });
       }
     }
+    // "sons": efeitos sonoros por frase, para a cena em código (que não tem planos)
+    if (codigo(h)) for (const s of lst(h.sons).filter(obj)) {
+      const i = Math.trunc(num(s.frase, -1));
+      if (T[i] && ['whoosh', 'boom', 'pop', 'coin', 'ding', 'explosion', 'success'].includes(s.tipo)) sfx.push({ t: r2(T[i][0]), type: s.tipo });
+    }
     const style = obj(o.style) ? o.style : { music: { type: desenhado(h) || codigo(h) ? 'mystery' : 'epic', vol: .55 } };
     if (h.formato === '16:9') style.aspect = '16:9';
     const roteiro = $('script');
@@ -265,7 +270,7 @@
     if (h.mostrarTitulo !== false && t < 2.2) titulo(h.titulo); // o título é só o gancho: depois a tela fica com a cena e a legenda
     if (h.legendas !== false && h.mostrarLegendas !== false) {
       const l = h.legendas.find(x => t >= x.t0 && t < x.t1);
-      if (l) { const zoom = 1 + .18 * (1 - lim((t - l.t0) / .12)); let s = (H > W ? 92 : 70) * zoom; c.font = `900 ${s}px "Arial Black",Impact,sans-serif`; const w = c.measureText(l.texto.toUpperCase()).width; if (w > W * .9) s *= W * .9 / w; contorno(l.texto.toUpperCase(), W / 2, H * (H > W ? .775 : .86), s, /\d|dez|mil|nunca/i.test(l.texto) ? '#ffd23f' : '#ffffff'); }
+      if (l) { const zoom = 1 + .18 * (1 - lim((t - l.t0) / .12)); let s = (H > W ? 92 : 70) * zoom; c.font = `900 ${s}px "Arial Black",Impact,sans-serif`; const w = c.measureText(l.texto.toUpperCase()).width; if (w > W * .9) s *= W * .9 / w; contorno(l.texto.toUpperCase(), W / 2, H * (H > W ? .775 : .86), s, h.legendaCor !== 'branca' && /\d|dez|mil|nunca/i.test(l.texto) ? '#ffd23f' : '#ffffff'); }
     }
     let marca = '@FalaCurioso', ligada = true;
     try { const cfg = JSON.parse(localStorage.getItem('canal.fala') || '{}'); if (cfg.arroba !== undefined) marca = cfg.arroba; if (cfg.marca === false) ligada = false; } catch { /* sem armazenamento */ }
@@ -361,12 +366,13 @@
     const barra = document.createElement('div'); barra.className = 'seg modos'; barra.setAttribute('role', 'radiogroup'); barra.setAttribute('aria-label', 'Tipo de vídeo');
     barra.innerHTML = Object.entries(MODOS).map(([v, m]) => `<button type="button" role="radio" data-m="${v}">${m.nome}</button>`).join('');
     const extra = document.createElement('div'); extra.id = 'modoextra';
-    extra.innerHTML = '<div class="muted" id="mdica"></div><div class="row"><button type="button" class="sec sm" id="hex">Ver um exemplo</button><button type="button" class="sec sm" id="hcop">Copiar pedido para outra IA</button></div>';
+    extra.innerHTML = '<div class="muted" id="mdica"></div><div class="row"><button type="button" class="sec sm" id="hex">Ver um exemplo</button><button type="button" class="sec sm" id="hcop">Copiar pedido para outra IA</button><button type="button" class="sec sm" id="hrap" hidden>Pedido: história longa, vários cenários</button></div>';
     ($('tplh') || ideia).before(barra); $('aigo').closest('.row').after(extra);
 
     const exNormal = ideia.placeholder;
     const escolher = m => {
       modo = m; const M = MODOS[m], especial = m !== 'normal';
+      $('hrap').hidden = m !== 'codigo';
       try { localStorage.setItem(LS, m); } catch { /* sem armazenamento */ }
       barra.querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.m === m)));
       // o que só vale para o vídeo explicativo sai da tela nos outros modos
@@ -379,6 +385,10 @@
     barra.onclick = e => { const b = e.target.closest('[data-m]'); if (b) escolher(b.dataset.m); };
     const pedido = () => `Título ou ideia: ${ideia.value.trim() || 'crie um título novo'}\nDuração: ${$('aisec').value} segundos.`;
     $('hex').onclick = async () => { if (busy) return; try { const r = await fetch(MODOS[modo].exemplo); if (!r.ok) throw new Error('arquivo não encontrado'); abrir(await r.text()); log('Exemplo carregado. Gere a voz no passo 2 e depois toque em "Gerar vídeo".'); } catch (e) { log('Não consegui abrir o exemplo: ' + e.message); } };
+    $('hrap').onclick = async () => {
+      const t = window.CODIGO_RAPIDA + '\n\n' + pedido().replace(/Duração:.*$/m, 'Duração: 50 segundos.');
+      try { await navigator.clipboard.writeText(t); log('Pedido copiado. Cole em qualquer IA e traga a resposta inteira para "História em JSON", em Avançado.'); } catch { log('Não consegui copiar.'); }
+    };
     $('hcop').onclick = async () => { const t = (window[MODOS[modo].guia] || '') + '\n\n' + pedido(); try { await navigator.clipboard.writeText(t); log('Pedido copiado. Cole em qualquer IA e traga a resposta inteira para "História em JSON", em Avançado.'); } catch { log('Não consegui copiar.'); } };
     const gerarNormal = $('aigo').onclick;
     $('aigo').onclick = async () => {

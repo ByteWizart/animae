@@ -33,7 +33,7 @@
       if (atual(h, t, W, H)) return ultimo.bitmap;
       try {
         await conferir();
-        if (!w) { w = new Worker(URL3D); pronto = pedir({ tipo: 'iniciar', codigo: String(h.codigo || ''), W, H, linhas: h.linhas, tempos: h.linhasT, total: h.total }, 20000); }
+        if (!w) { w = new Worker(URL3D); pronto = pedir({ tipo: 'iniciar', codigo: String(h.codigo || ''), W, H, linhas: h.linhas, tempos: h.linhasT, total: h.total }, 60000); }
         fx = (await pronto).efeitos || [];
         const r = await pedir({ tipo: 'quadro', t }, 8000);
         if (ultimo) ultimo.bitmap.close();

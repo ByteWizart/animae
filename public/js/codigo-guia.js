@@ -70,6 +70,36 @@ AJUDAS (use, em vez de fazer na mão)
 - ajuda.objeto(cena, tipo, {texto}): moedas saco bau caixa barril mesa livro placa cartaz lampada vela fogueira tocha foguete barco torre arvore casa bandeira coroa espada escudo relogio balao carroca pedra bolo chave carta frasco telescopio estatua trono cama porta cerca poco canhao sino.
 - ajuda.mat(cor) material de desenho; ajuda.peca(pai, geometria, cor, x, y, z); ajuda.caixa(w,h,d), ajuda.cil(rt,rb,h), ajuda.esf(r), ajuda.cone(r,h), ajuda.aro(r,t); ajuda.grupo(pai, x, y, z).`;
 
+  // estilo de história rápida com vários cenários: o mesmo formato de resposta, com direção própria
+  const inicio = guia.indexOf('DIREÇÃO (é o que');
+  const guiaRapida = guia.slice(0, inicio).replace('30 s = 70 a 85 palavras; 60 s = 145 a 170.', 'A história dura de 45 a 60 segundos: 140 a 180 palavras, ditas depressa.') + `HISTÓRIA RÁPIDA COM VÁRIOS CENÁRIOS
+Escreva uma história real e estranha: gancho, reviravolta e um final que compensa. Pense em três ganchos e use o mais forte. Termine sem despedida.
+No JSON, além de linhas, inclua:
+- "legendaCor":"branca"
+- "sons":[{"frase":0,"tipo":"whoosh"}] (frase começa em 0; tipos: whoosh, boom, pop, coin, ding, explosion, success). Use nos cortes e nos impactos.
+
+DIREÇÃO
+- De 10 a 14 lugares ou ângulos bem diferentes (ajuda.mundo, cenas suas, interior, rua, trilho, mesa), trocando a cada uma ou duas frases. Crie todos no montar.
+- O herói aparece de perto nos primeiros dois segundos e meio.
+- A câmera sempre em movimento, de um enquadramento a outro; chicote na troca de lugar.
+- Poses firmes: o personagem muda de pose e rosto na palavra importante e segura. Não fique balançando sem motivo.
+- Durante a narração a boca fica parada; a emoção vai no rosto.
+- Iluminação muda com a história (hora: dia, noite, tarde; salas para interior).
+- Um objeto 3D animado em cada lugar (veículo, telefone, xícara, confete...). Nada solto flutuando na frente de quem deveria segurar: use ajuda.segurar.
+- Nada cortado: chapéus e placas inteiros dentro da tela, e o terço de baixo livre para a legenda.
+
+FERRAMENTAS DESTE ESTILO (além das AJUDAS)
+- ajuda.viagem([alvoA, {folga, giro, altura}], [alvoB, {...}], p): câmera anda de um enquadramento ao outro (p de 0 a 1).
+- ajuda.chicote(t, segundoDoCorte): giro rápido com riscos; chame depois de enquadrar.
+- ajuda.pulo(boneco, t, inicio, {de:[x,z], para:[x,z], altura}): agacha, salta em arco e amortece.
+- ajuda.correr(boneco, t, [a,b], [x,z], [x,z]): devolve {andando, fase, olha}; passe para boneco.fazer.
+- ajuda.impacto(objeto, t, inicio): estica e volta. Use em sustos e batidas.
+- ajuda.piscar(t, numero): true na hora de piscar; passe em boneco.fazer({ piscar: ajuda.piscar(t, 1) }).
+- ajuda.segurar(boneco, tipo, 'dir'|'esq'): objeto na mão.
+- ajuda.veiculo(cena, 'trem'|'carro', cor): devolve {g, andar(x)}; as rodas giram. ajuda.trilhos(cena, comprimento).
+- ajuda.telefone(cena): devolve {g, tocar(t, inicio, fim)}. ajuda.xicara(cena): devolve {g, vapor(t)}.
+- ajuda.gibi(tipo, boneco, t, inicio): desenho por cima, acima da cabeça: brilho, estouro, ideia, toque, vapor. Chame no quadro, depois da câmera.`;
+
   // aceita o que a pessoa colar: com ou sem as três crases (o botão "copiar" não as leva), JSON + JavaScript ou só o JavaScript.
   // Devolve a história num JSON só, ou null se não houver JavaScript solto no texto.
   function fimDoObjeto(t, a) {
@@ -101,5 +131,5 @@ AJUDAS (use, em vez de fazer na mão)
     o.historia.codigo = codigo.trim();
     return o;
   }
-  if (typeof module !== 'undefined' && module.exports) module.exports = { guia, juntar }; else { g.CODIGO_GUIA = guia; g.juntarCodigo = juntar; }
+  if (typeof module !== 'undefined' && module.exports) module.exports = { guia, guiaRapida, juntar }; else { g.CODIGO_GUIA = guia; g.CODIGO_RAPIDA = guiaRapida; g.juntarCodigo = juntar; }
 })(this);

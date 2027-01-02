@@ -114,3 +114,5 @@ body.page{background:var(--bg);padding:0 16px 32px;font-size:16px}
 .page .seg.modos{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 .page #modoextra .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .page #modoextra button{background:none;border-color:var(--line2)}
+.page #modoextra #hrap{grid-column:1/-1}
+.page #modoextra #hrap[hidden]{display:none}
