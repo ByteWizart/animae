@@ -109,8 +109,17 @@ function mola(t, inicio = 0, { forca = 12, balanco = 6 } = {}) {
 }
 const acabamento = o => { Object.assign(acab, o || {}); };
 
+// efeitos do vídeo feito na nuvem: o código só escolhe nomes e números; quem monta o comando é o servidor de render
+let montando = false, fx = [];
+const pedirFx = onde => (nome, o = {}) => {
+  if (!montando || fx.length >= 30) return;
+  const item = { onde, nome: String(nome).slice(0, 12) };
+  for (const k of ['forca', 'de', 'ate', 'contraste', 'saturacao', 'brilho', 'matiz']) if (o[k] !== undefined && Number.isFinite(+o[k])) item[k] = +o[k];
+  fx.push(item);
+};
+
 const ajuda = {
-  interpolar, mola, acabamento,
+  interpolar, mola, acabamento, remotion: pedirFx('remotion'), ffmpeg: pedirFx('ffmpeg'),
   mundo: (nome, hora) => montarMundo(MUNDOS.includes(nome) ? nome : 'vila', hora).cena,
   objeto: (alvo, tipo, opcoes) => { const item = criarObjeto(OBJETOS.includes(tipo) ? tipo : 'caixa', opcoes || {}); alvo.add(item.g); return item.g; },
   personagem, peca, grupo, bloco, mat, caixa, cil, esf, cone, aro, sorte, tela,
@@ -130,14 +139,16 @@ function iniciar({ codigo, W, H, linhas, tempos, total }) {
   saida = new OffscreenCanvas(W, H); lona2d = new OffscreenCanvas(W, H).getContext('2d'); acab = { ...PADRAO };
   const montar = new Function(`"use strict";\n${limpo}\n;return typeof montar === 'function' ? montar : null;`)();
   if (!montar) throw new Error('o código precisa ter a função montar()');
+  fx = []; montando = true;
   quadro = montar({ THREE, cena, camera, ajuda, linhas, tempos, total, largura: W, altura: H, tela2d: lona2d, renderizador: ren, ELENCO: NOMES, OBJETOS, MUNDOS });
   if (typeof quadro !== 'function') throw new Error('montar() precisa devolver a função quadro(t)');
+  montando = false;
   base = { ...acab };
 }
 
 self.onmessage = ({ data }) => {
   try {
-    if (data.tipo === 'iniciar') { iniciar(data); return enviar({ id: data.id }); }
+    if (data.tipo === 'iniciar') { iniciar(data); return enviar({ id: data.id, efeitos: fx }); }
     foco = 0; acab = { ...base };
     lona2d.reset(); // a camada 2D começa limpa em cada quadro
     const outra = quadro(data.t), alvo = outra && outra.isScene ? outra : cena;

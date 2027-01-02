@@ -29,6 +29,12 @@ LIBERDADE TOTAL
 - tela2d é um contexto 2D (canvas) do tamanho do vídeo, desenhado por cima do 3D e limpo a cada quadro: títulos animados, gráficos, balões de fala, molduras, cortinas de transição. Deixe o terço de baixo livre para a legenda.
 - ajuda.acabamento({ contorno: 0 a 3, desfoque: 0 a 2, filtro: 'sepia(0.5) saturate(1.4)' }): muda o visual, no montar (vale sempre) ou no quadro (vale naquele quadro).
 - ajuda.interpolar(t, [0, 1, 3], [0, 10, 5]) e ajuda.mola(t, inicio) funcionam como o interpolate e o spring do Remotion.
+- Efeitos do vídeo final (só aparecem no vídeo renderizado na nuvem). Chame dentro do montar, não no quadro; de/ate são segundos (use tempos) e forca vai de 0 a 3 (1 = normal):
+  ajuda.remotion(nome, { forca, de, ate }): zoom, tremor, flash (os três acontecem no começo de cada frase), barra (de progresso), entrada (surgir no começo e sumir no fim).
+  ajuda.ffmpeg(nome, { forca, de, ate }): cinema, granulado, vinheta, nitidez, pb, grave, eco (o eco vale o vídeo todo).
+  ajuda.ffmpeg('cor', { contraste: 1.2, saturacao: 1.4, brilho: 0.02, matiz: 0, de, ate }).
+  Use com intenção: tremor num susto, pb numa lembrança do passado, flash numa virada.
+  Exemplo: ajuda.remotion('tremor', { de: tempos[2][0], ate: tempos[2][1] });
 
 DIREÇÃO (é o que separa um vídeo bom de um parado)
 - Um plano por frase: mude o enquadramento a cada tempos[i]. Comece perto, no rosto ou no objeto principal.

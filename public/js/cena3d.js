@@ -2,7 +2,7 @@
 'use strict';
 (() => {
   const URL3D = 'vendor/cena3d.js';
-  let seguro = null, w = null, chave = '', pronto = null, falha = '', ultimo = null, fila = Promise.resolve(), n = 0;
+  let seguro = null, w = null, chave = '', pronto = null, falha = '', ultimo = null, fx = [], fila = Promise.resolve(), n = 0;
 
   // só roda se o servidor mandou o CSP que tira a rede do Worker; sem ele (site estático), não executa código nenhum
   const conferir = () => (window.ANIMAE_RENDER ? Promise.resolve() : seguro || (seguro = fetch(URL3D, { method: 'HEAD', cache: 'no-store' }).then(r => {
@@ -34,7 +34,7 @@
       try {
         await conferir();
         if (!w) { w = new Worker(URL3D); pronto = pedir({ tipo: 'iniciar', codigo: String(h.codigo || ''), W, H, linhas: h.linhas, tempos: h.linhasT, total: h.total }, 20000); }
-        await pronto;
+        fx = (await pronto).efeitos || [];
         const r = await pedir({ tipo: 'quadro', t }, 8000);
         if (ultimo) ultimo.bitmap.close();
         ultimo = { t, bitmap: r.bitmap };
@@ -54,5 +54,5 @@
     if (!certo && !ocupado && !(mesmo && falha)) { ocupado = true; const fim = () => { ocupado = false; avisar(); }; preparar(h, t, W, H).then(fim, fim); }
     return { bitmap: mesmo && ultimo ? ultimo.bitmap : null, erro: mesmo ? falha : '' };
   }
-  window.CENA3D = { preparar, olhar };
+  window.CENA3D = { preparar, olhar, efeitos: () => fx };
 })();
