@@ -28,6 +28,12 @@ public class Bridge {
         this.activity = activity;
     }
 
+    /** Tema escolhido nas páginas: pinta as abas e as barras do Android. */
+    @JavascriptInterface
+    public void colors(String csv, boolean light) {
+        activity.applyColors(csv, light);
+    }
+
     /** Vídeos vão para Filmes/Animae (aparecem na galeria); o resto para Downloads/Animae. */
     @JavascriptInterface
     public synchronized String beginFile(String name, String mime) {

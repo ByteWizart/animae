@@ -41,6 +41,10 @@ public class MainActivity extends Activity {
     private final ImageView[] icons = new ImageView[3];
     private static final int[] ICONS = {R.drawable.tab_create, R.drawable.tab_videos, R.drawable.tab_admin};
     private View splash;
+    private LinearLayout bar;
+    /* cores escolhidas no tema do app: fundo, painel, texto, apagado, destaque, pílula */
+    private int[] palette;
+    private boolean lightTheme;
     private final boolean[] loaded = new boolean[3];
     private TextView status;
     private ValueCallback<Uri[]> fileCallback;
@@ -51,6 +55,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         NodeServer.start(this);
+        readPalette(getSharedPreferences("tema", MODE_PRIVATE).getString("cores", ""), getSharedPreferences("tema", MODE_PRIVATE).getBoolean("claro", false));
         CookieManager.getInstance().setCookie(NodeServer.URL, "appk=" + NodeServer.token(this) + "; Path=/; HttpOnly; SameSite=Strict");
 
         LinearLayout root = new LinearLayout(this);
@@ -81,7 +86,7 @@ public class MainActivity extends Activity {
         content.addView(splash);
         root.addView(content, new LinearLayout.LayoutParams(-1, 0, 1));
 
-        LinearLayout bar = new LinearLayout(this);
+        bar = new LinearLayout(this);
         bar.setBackgroundColor(getColor(R.color.surface));
         bar.setPadding(0, dp(8), 0, dp(8));
         for (int i = 0; i < 3; i++) {
@@ -106,6 +111,7 @@ public class MainActivity extends Activity {
         root.addView(bar);
         setContentView(root);
         paintTabs();
+        paintWindow();
         waitForServer();
     }
 
@@ -211,15 +217,55 @@ public class MainActivity extends Activity {
         select(0);
     }
 
+    private boolean readPalette(String csv, boolean light) {
+        try {
+            String[] parts = csv.split(",");
+            if (parts.length != 6) return false;
+            int[] p = new int[6];
+            for (int i = 0; i < 6; i++) p[i] = Color.parseColor(parts[i].trim());
+            palette = p;
+            lightTheme = light;
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private int color(int index, int fallback) {
+        return palette != null ? palette[index] : getColor(fallback);
+    }
+
+    /* Chamado pela página quando o tema muda. */
+    void applyColors(String csv, boolean light) {
+        main.post(() -> {
+            if (destroyed || !readPalette(csv, light)) return;
+            getSharedPreferences("tema", MODE_PRIVATE).edit().putString("cores", csv).putBoolean("claro", light).apply();
+            paintTabs();
+            paintWindow();
+        });
+    }
+
+    private void paintWindow() {
+        if (palette == null) return;
+        bar.setBackgroundColor(palette[1]);
+        getWindow().getDecorView().setBackgroundColor(palette[0]);
+        for (WebView w : views) w.setBackgroundColor(palette[0]);
+        getWindow().setStatusBarColor(palette[0]);
+        getWindow().setNavigationBarColor(palette[1]);
+        int flags = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        View decor = getWindow().getDecorView();
+        decor.setSystemUiVisibility(lightTheme ? decor.getSystemUiVisibility() | flags : decor.getSystemUiVisibility() & ~flags);
+    }
+
     private void paintTabs() {
         for (int i = 0; i < 3; i++) {
             boolean on = i == current;
-            tabs[i].setTextColor(getColor(on ? R.color.text : R.color.muted));
+            tabs[i].setTextColor(on ? color(2, R.color.text) : color(3, R.color.muted));
             tabs[i].setTypeface(null, on ? Typeface.BOLD : Typeface.NORMAL);
-            icons[i].setColorFilter(getColor(on ? R.color.accent : R.color.muted));
+            icons[i].setColorFilter(on ? color(4, R.color.accent) : color(3, R.color.muted));
             GradientDrawable pill = new GradientDrawable();
             pill.setCornerRadius(dp(16));
-            pill.setColor(on ? getColor(R.color.pill) : Color.TRANSPARENT);
+            pill.setColor(on ? color(5, R.color.pill) : Color.TRANSPARENT);
             icons[i].setBackground(pill);
         }
     }

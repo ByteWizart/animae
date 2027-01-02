@@ -6,7 +6,7 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const TOKEN = process.env.APP_TOKEN || '';
 const on = TOKEN.length >= 16;
 const PUB = path.join(__dirname, '..', 'public', 'app');
-const FILES = { '/videos': ['videos.html', 'text/html'], '/app/app.js': ['app.js', 'text/javascript'], '/app/app.css': ['app.css', 'text/css'], '/app/mediabunny.min.js': ['mediabunny.min.js', 'text/javascript'], '/app/videos.js': ['videos.js', 'text/javascript'], '/app/nuvem.js': ['nuvem.js', 'text/javascript'] };
+const FILES = { '/videos': ['videos.html', 'text/html'], '/app/app.js': ['app.js', 'text/javascript'], '/app/app.css': ['app.css', 'text/css'], '/app/mediabunny.min.js': ['mediabunny.min.js', 'text/javascript'], '/app/videos.js': ['videos.js', 'text/javascript'], '/app/nuvem.js': ['nuvem.js', 'text/javascript'], '/app/tema.js': ['tema.js', 'text/javascript'] };
 const nuvem = require('./nuvem.js');
 
 const sha = v => crypto.createHash('sha256').update(String(v)).digest();
@@ -23,7 +23,7 @@ function unused(req, res, p) {
   return true;
 }
 const slim = html => html.replace(/<script src="\/?js\/(?:auth|cupom|suporte|guia)\.js"><\/script>\s*/g, '').replace('<html', '<html data-app="1"');
-const inject = html => on ? slim(html).replace('</head>', '<link rel="stylesheet" href="/app/app.css"></head>').replace(/<\/body>(?![\s\S]*<\/body>)/i, '<script src="/app/mediabunny.min.js"></script><script src="/app/app.js"></script><script src="/app/nuvem.js"></script></body>') : html;
+const inject = html => on ? slim(html).replace('</head>', '<link rel="stylesheet" href="/app/app.css"><script src="/app/tema.js"></script></head>').replace(/<\/body>(?![\s\S]*<\/body>)/i, '<script src="/app/mediabunny.min.js"></script><script src="/app/app.js"></script><script src="/app/nuvem.js"></script></body>') : html;
 
 const text = (v, max) => String(v == null ? '' : v).slice(0, max);
 const num = (v, max) => Math.max(0, Math.min(max, +v || 0));
