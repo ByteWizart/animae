@@ -1252,7 +1252,7 @@ async function run0(rec_){ENGERR.clear();
     if(blob){await entregar(blob,'mp4',total,EX,T);$('bar').value=0;busy=false;$('gen').disabled=$('prev').disabled=false;return}}
   const dest=ac.createMediaStreamDestination(),vs=ac.createBufferSource(),gv=ac.createGain(),bs=ac.createBufferSource(),gb=ac.createGain();
   vs.buffer=voiceBuf;bs.buffer=bed;gb.gain.value=gain;vs.connect(gv);bs.connect(gb);gv.connect(dest);gb.connect(dest);
-  if(!rec_){gv.connect(ac.destination);gb.connect(ac.destination)}
+  if(!rec_){const fim=window.FXSOM?window.FXSOM(ac):ac.destination;gv.connect(fim);gb.connect(fim)}
   let rec=null,chunks=[],mime='';
   if(rec_){mime=pickMime();if(!mime){busy=false;$('gen').disabled=$('prev').disabled=false;return log('Navegador sem gravação. Use Chrome/Edge.')}
     const st=cv.captureStream(+$('fps').value||30);dest.stream.getAudioTracks().forEach(t=>st.addTrack(t));

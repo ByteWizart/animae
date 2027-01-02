@@ -28,7 +28,7 @@ const Video = ({ pedido }) => {
           sizeCanvas(); await preloadIcons(story);
           await HISTORIA.preparar(story, 0); // roda o montar() do código, que pode pedir efeitos
         })()`);
-        setFalas(Array.from(w.eval('(story.historia.linhasT || []).map(x => x[0])')));
+        setFalas(Array.from(w.eval('story.scenes.map(s => s.t0)')));
         // os efeitos do código valem junto com os botões; se o código pediu o mesmo efeito, vale o do código
         const doCodigo = JSON.parse(w.eval('JSON.stringify(window.CENA3D.efeitos())'));
         const todos = [...doCodigo, ...pedido.efeitos.filter(n => !doCodigo.some(e => e.nome === n)).map(nome => ({ nome }))];
