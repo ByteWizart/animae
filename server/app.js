@@ -6,7 +6,8 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const TOKEN = process.env.APP_TOKEN || '';
 const on = TOKEN.length >= 16;
 const PUB = path.join(__dirname, '..', 'public', 'app');
-const FILES = { '/videos': ['videos.html', 'text/html'], '/app/app.js': ['app.js', 'text/javascript'], '/app/app.css': ['app.css', 'text/css'], '/app/mediabunny.min.js': ['mediabunny.min.js', 'text/javascript'], '/app/videos.js': ['videos.js', 'text/javascript'] };
+const FILES = { '/videos': ['videos.html', 'text/html'], '/app/app.js': ['app.js', 'text/javascript'], '/app/app.css': ['app.css', 'text/css'], '/app/mediabunny.min.js': ['mediabunny.min.js', 'text/javascript'], '/app/videos.js': ['videos.js', 'text/javascript'], '/app/nuvem.js': ['nuvem.js', 'text/javascript'] };
+const nuvem = require('./nuvem.js');
 
 const sha = v => crypto.createHash('sha256').update(String(v)).digest();
 function allowed(req) {
@@ -22,7 +23,7 @@ function unused(req, res, p) {
   return true;
 }
 const slim = html => html.replace(/<script src="\/?js\/(?:auth|cupom|suporte|guia)\.js"><\/script>\s*/g, '').replace('<html', '<html data-app="1"');
-const inject = html => on ? slim(html).replace('</head>', '<link rel="stylesheet" href="/app/app.css"></head>').replace(/<\/body>(?![\s\S]*<\/body>)/i, '<script src="/app/mediabunny.min.js"></script><script src="/app/app.js"></script></body>') : html;
+const inject = html => on ? slim(html).replace('</head>', '<link rel="stylesheet" href="/app/app.css"></head>').replace(/<\/body>(?![\s\S]*<\/body>)/i, '<script src="/app/mediabunny.min.js"></script><script src="/app/app.js"></script><script src="/app/nuvem.js"></script></body>') : html;
 
 const text = (v, max) => String(v == null ? '' : v).slice(0, max);
 const num = (v, max) => Math.max(0, Math.min(max, +v || 0));
@@ -76,6 +77,19 @@ function handle(req, res, p, { dataDir, send, body, page, adminPath }) {
     const data = fs.readFileSync(path.join(PUB, name), 'utf8');
     if (type === 'text/html') page(res, data);
     else { res.writeHead(200, { 'Content-Type': type + '; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(data); }
+    return true;
+  }
+  if (p === '/api/app/nuvem' || p.startsWith('/api/app/nuvem/')) {
+    (async () => {
+      if (p === '/api/app/nuvem') return send(res, 200, req.method === 'POST' ? await nuvem.configurar(dataDir, await body(req)) : nuvem.situacao(dataDir));
+      if (p === '/api/app/nuvem/enviar' && req.method === 'POST') return send(res, 200, await nuvem.enviar(dataDir, await body(req, 3e7)));
+      if (p === '/api/app/nuvem/video' && req.method === 'GET') {
+        const r = await nuvem.buscar(dataDir, new URL(req.url, 'http://x').searchParams.get('id') || '');
+        if (r.mp4) { res.writeHead(200, { 'Content-Type': 'video/mp4', 'Content-Length': r.mp4.length, 'Cache-Control': 'no-store' }); return res.end(r.mp4); }
+        return send(res, r.falha ? 500 : 202, r.falha ? { error: r.falha } : {});
+      }
+      send(res, 404, { error: 'Não existe.' });
+    })().catch(e => { console.error(e.message); if (!res.headersSent) send(res, e.msg ? e.code : 502, { error: e.msg || 'Sem conexão com o GitHub.' }); });
     return true;
   }
   const m = /^\/api\/app\/videos(?:\/([a-f0-9]{12}))?$/.exec(p);

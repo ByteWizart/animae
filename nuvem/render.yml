@@ -1,0 +1,36 @@
+# Copie para .github/workflows/render.yml do seu repositório PRIVADO de renderização.
+name: Renderizar vídeo
+on:
+  push:
+    paths: ['pedidos/*.json']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 2 }
+      - uses: actions/checkout@v4
+        with: { repository: ByteWizart/animae, ref: app-android, path: animae, persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: npm ci
+        working-directory: animae/nuvem
+      - name: Renderizar os pedidos novos
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          for f in $(git diff --name-only --diff-filter=A HEAD^ HEAD -- 'pedidos/*.json'); do
+            id=$(basename "$f" .json)
+            [[ "$id" =~ ^[a-f0-9]{12}$ ]] || continue
+            if env -u GH_TOKEN node animae/nuvem/render.mjs "$f" "$id.mp4" > log.txt 2>&1; then
+              gh release create "video-$id" "$id.mp4" --title "Vídeo $id" --notes "Renderizado com Remotion e ffmpeg."
+            else
+              tail -c 3000 log.txt > erro.txt
+              gh release create "erro-$id" --title "Falha $id" --notes-file erro.txt
+              cat erro.txt
+            fi
+          done

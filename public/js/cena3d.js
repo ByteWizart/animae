@@ -5,9 +5,9 @@
   let seguro = null, w = null, chave = '', pronto = null, falha = '', ultimo = null, fila = Promise.resolve(), n = 0;
 
   // só roda se o servidor mandou o CSP que tira a rede do Worker; sem ele (site estático), não executa código nenhum
-  const conferir = () => seguro || (seguro = fetch(URL3D, { method: 'HEAD', cache: 'no-store' }).then(r => {
+  const conferir = () => (window.ANIMAE_RENDER ? Promise.resolve() : seguro || (seguro = fetch(URL3D, { method: 'HEAD', cache: 'no-store' }).then(r => {
     if (!r.ok || !/default-src 'none'/.test(r.headers.get('content-security-policy') || '')) throw new Error('este servidor não isola o código; atualize o app');
-  }).catch(e => { seguro = null; throw e; }));
+  }).catch(e => { seguro = null; throw e; })));
 
   function parar() { if (w) w.terminate(); w = null; pronto = null; if (ultimo) ultimo.bitmap.close(); ultimo = null; }
   function pedir(msg, ms) {

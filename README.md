@@ -448,3 +448,12 @@ No passo 1 há quatro tipos: **Explicativo** (o formato original), **Desenho 3D*
 Há também o **3D em código**: o roteiro continua em JSON e a cena é um JavaScript com Three.js (`historia.codigo`). O código roda num Worker sem rede, sem página e sem a ponte do app; em hospedagem estática sem esse isolamento, ele não é executado. Ao usar outra IA, cole a resposta em "História em JSON" (com ou sem as três crases); colando só o JavaScript, as frases vêm do campo do roteiro.
 
 Depois de editar algo em `scripts/fundos/`, é preciso gerar `public/vendor/fundo3d.js` de novo com o esbuild. Créditos do código de terceiros em `public/vendor/LICENCAS.txt`.
+
+## Renderizar na nuvem (Remotion + ffmpeg)
+
+No app, os vídeos 3D podem ser montados no GitHub em vez de no celular (passo 3, "Renderizar na nuvem").
+1. Crie um repositório **privado** e coloque `nuvem/render.yml` em `.github/workflows/render.yml`.
+2. Crie um token fine-grained só para esse repositório, com **Contents: Read and write**.
+3. No app, salve `usuario/repositorio` e o token.
+
+Código: `nuvem/` (Remotion + ffmpeg), `server/nuvem.js` e `public/app/nuvem.js`.
