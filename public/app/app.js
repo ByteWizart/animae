@@ -36,6 +36,22 @@
     goStep(1);
   }
 
+  /* ---------- menos coisa na tela ---------- */
+  var s3 = document.getElementById('s3');
+  if (s3) {
+    var mais = document.createElement('details');
+    mais.className = 'more'; mais.id = 'x-mais';
+    mais.innerHTML = '<summary>Editar, ajustar e baixar</summary><div class="in"></div>';
+    var dentro = Array.prototype.filter.call(s3.children, function (e) { return e.id === 'editor' || e.id === 'extras' || (e.tagName === 'DETAILS' && e.classList.contains('more')); });
+    s3.appendChild(mais);
+    dentro.forEach(function (e) { mais.lastChild.appendChild(e); });
+    // textos de instrução que já começam na tela saem; as mensagens de andamento continuam aparecendo
+    ['log', 'ttsst'].forEach(function (id) { var e = document.getElementById(id); if (e) e.textContent = ''; });
+  }
+
+  var opc = document.querySelector('#aiopt .in'), exato = document.getElementById('exactl'), gancho = document.getElementById('hookon');
+  if (opc && exato && gancho) { opc.insertBefore(exato, opc.firstChild); opc.insertBefore(gancho.closest('label'), exato.nextSibling); }
+
   /* ---------- painel: exportar e importar logo na primeira tela ---------- */
   var home = document.getElementById('t-painel');
   if (home && document.getElementById('bk-dl')) {

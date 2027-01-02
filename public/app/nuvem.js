@@ -30,20 +30,25 @@
   /* tela do vídeo: só o botão */
   const caixa = document.createElement('div'); caixa.id = 'nuvem';
   const GRUPOS = [
-    ['Movimento (Remotion)', [['zoom', 'Zoom a cada frase'], ['tremor', 'Tremor'], ['flash', 'Flash na troca'], ['barra', 'Barra de progresso'], ['entrada', 'Entrada e saída']]],
-    ['Imagem (ffmpeg)', [['cinema', 'Cor de cinema'], ['granulado', 'Granulado'], ['vinheta', 'Vinheta'], ['nitidez', 'Nitidez'], ['pb', 'Preto e branco']]],
-    ['Som (ffmpeg)', [['eco', 'Eco'], ['grave', 'Reforçar graves']]],
+    ['Movimento', [['zoom', 'Zoom a cada frase'], ['tremor', 'Tremor'], ['flash', 'Flash na troca'], ['barra', 'Barra de progresso'], ['entrada', 'Entrada e saída']]],
+    ['Imagem', [['cinema', 'Cor de cinema'], ['granulado', 'Granulado'], ['vinheta', 'Vinheta'], ['nitidez', 'Nitidez'], ['pb', 'Preto e branco']]],
+    ['Som', [['eco', 'Eco'], ['grave', 'Reforçar graves']]],
   ];
   const KE = 'animae.nuvem.efeitos';
   let efeitos = []; try { efeitos = JSON.parse(localStorage.getItem(KE)) || []; } catch { /* sem armazenamento */ }
-  caixa.innerHTML = '<p class="muted">Efeitos do vídeo na nuvem (toque para ligar). A prévia do celular não mostra.</p>'
+  caixa.innerHTML = '<button type="button" class="sec" id="nvir">Renderizar na nuvem</button>'
+    + '<details class="more"><summary>Efeitos da nuvem <span id="nvqt"></span></summary><div class="in"><p class="muted">Não aparecem na prévia.</p>'
     + GRUPOS.map(([nome, itens]) => `<p class="muted nvg">${nome}</p><div class="nvfx">` + itens.map(([id, t]) => `<button type="button" class="sec sm" data-fx="${id}" aria-pressed="${efeitos.includes(id)}">${t}</button>`).join('') + '</div>').join('')
-    + '<div class="row"><button type="button" class="go" id="nvir">Renderizar na nuvem</button></div>';
+    + '</div></details>';
+  // quantos estão ligados aparece mesmo com a lista fechada
+  const contar = () => { caixa.querySelector('#nvqt').textContent = efeitos.length ? `(${efeitos.length})` : ''; };
+  contar();
   gerar.closest('.row').after(caixa);
   caixa.addEventListener('click', e => {
     const b = e.target.closest('[data-fx]'); if (!b) return;
     const liga = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', liga);
     efeitos = [...caixa.querySelectorAll('[data-fx][aria-pressed=true]')].map(x => x.dataset.fx);
+    contar();
     try { localStorage.setItem(KE, JSON.stringify(efeitos)); } catch { /* sem armazenamento */ }
   });
 
