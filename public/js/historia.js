@@ -262,7 +262,7 @@
       else if (P.corte === 'branco') { c.fillStyle = `rgba(255,255,255,${a})`; c.fillRect(0, 0, W, H); }
       else { c.globalAlpha = a; raios(60, 40, '#ffffff', 5); c.globalAlpha = 1; }
     }
-    if (h.mostrarTitulo !== false && ((!desenhado(h) && !codigo(h)) || t < 2.8)) titulo(h.titulo); // no desenho o título é só o gancho
+    if (h.mostrarTitulo !== false && t < 2.2) titulo(h.titulo); // o título é só o gancho: depois a tela fica com a cena e a legenda
     if (h.legendas !== false && h.mostrarLegendas !== false) {
       const l = h.legendas.find(x => t >= x.t0 && t < x.t1);
       if (l) { const zoom = 1 + .18 * (1 - lim((t - l.t0) / .12)); let s = (H > W ? 92 : 70) * zoom; c.font = `900 ${s}px "Arial Black",Impact,sans-serif`; const w = c.measureText(l.texto.toUpperCase()).width; if (w > W * .9) s *= W * .9 / w; contorno(l.texto.toUpperCase(), W / 2, H * (H > W ? .775 : .86), s, /\d|dez|mil|nunca/i.test(l.texto) ? '#ffd23f' : '#ffffff'); }

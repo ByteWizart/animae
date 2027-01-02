@@ -132,8 +132,6 @@ function tocha(g, x, y, z) {
   brilho(g, x, y + .42, z + .1, 2, '#ff8a2a', .6); luz(g, x, y + .5, z + .5, '#ff9440', 8, 8);
 }
 function quadroParede(g, x, y, z, w, h, cor) { bloco(g, w + .14, h + .14, .05, '#6b4a32', null, x, y, z); bloco(g, w, h, .07, '#f1e8d2', null, x, y, z); bloco(g, w * .8, h * .38, .09, cor, null, x, y - h * .2, z); peca(g, cil(w * .16, w * .16, .09, 16), '#f4c542', x, y + h * .16, z).rotation.x = Math.PI / 2; }
-function barril(g, x, z, s = 1) { const b = grupo(g, x, 0, z); b.scale.setScalar(s); peca(b, cil(.34, .34, .8, 14), mat('#a06a3a', 'tabuas'), 0, .4, 0); for (const y of [.18, .64]) peca(b, aro(.345, .028), '#3a3d47', 0, y, 0).rotation.x = Math.PI / 2; }
-function engradado(g, x, z, s = 1, giro = .3) { const c = bloco(g, .7 * s, .7 * s, .7 * s, '#b98a55', 'tabuas', x, .35 * s, z); c.rotation.y = giro; }
 function tufos(g, s, n, x0, x1, z0, z1) {
   for (let i = 0; i < n; i++) {
     const x = (i % 2 ? 1 : -1) * (x0 + s() * (x1 - x0)), z = z0 + s() * (z1 - z0);
@@ -141,25 +139,15 @@ function tufos(g, s, n, x0, x1, z0, z1) {
     if (s() < .6) peca(g, esf(.065, 8, 6), ['#ff6f91', '#ffd23f', '#ffffff', '#a98bff'][(s() * 4) | 0], x, .3, z + .03);
   }
 }
-function bandeirinhas(g, z, y, largura = 9) {
-  const cores = ['#e8485a', '#ffd23f', '#37a0e0', '#5cc46a'];
-  for (let i = 0; i <= 18; i++) { const u = i / 18, x = (u - .5) * largura, yy = y - Math.sin(u * Math.PI) * .55; const b = peca(g, cone(.14, .32, 3), cores[i % 4], x, yy - .16, z); b.rotation.x = Math.PI; b.castShadow = false; if (i < 18) { const v = (i + 1) / 18, dx = largura / 18, dy = (y - Math.sin(v * Math.PI) * .55) - yy, f = bloco(g, Math.hypot(dx, dy), .02, .02, '#3a2a20', null, x + dx / 2, yy + dy / 2, z); f.rotation.z = Math.atan2(dy, dx); } }
-}
-function banca(g, x, z, giro, cor) {
-  const b = grupo(g, x, 0, z); b.rotation.y = giro;
-  bloco(b, 1.8, .85, .8, '#a06a3a', 'tabuas', 0, .43, 0); for (const dx of [-.85, .85]) bloco(b, .08, 1.3, .08, '#6b4428', null, dx, 1.5, .3);
-  for (let i = 0; i < 8; i++) { const t = bloco(b, .26, .07, 1.1, i % 2 ? '#f4f0e4' : cor, null, -.91 + i * .26, 2.18, .1); t.rotation.x = .28; }
-  for (let i = 0; i < 12; i++) peca(b, esf(.11, 10, 8), ['#e8485a', '#f4a024', '#7cc440'][i % 3], -.7 + (i % 6) * .28, .96, -.15 + Math.floor(i / 6) * .26);
-}
 function poste(g, x, z) { peca(g, cil(.05, .08, 2.7, 8), '#3a3d47', x, 1.35, z); bloco(g, .3, .36, .3, '#3a3d47', null, x, 2.86, z); peca(g, esf(.14), acesa(NOITE ? '#ffe9a0' : '#fff6d8'), x, 2.86, z + .08); if (NOITE) { brilho(g, x, 2.86, z + .2, 2.4, '#ffc966', .8); luz(g, x, 2.7, z + .4, '#ffbf66', 9); } }
 
 /* ---------- mundos ---------- */
 const MUNDO = {
   vila(g, s) {
     chao(g, '#6ea84a', 'grama');
-    chao(g, '#c7b28e', 'calcada', 6.4, 40, .012, .9);
-    tufos(g, s, 60, 3.4, 5, -20, 3); bandeirinhas(g, -6, 4.3); bandeirinhas(g, -12, 4.6);
-    banca(g, -3.4, -4.6, .45, '#d8453a'); barril(g, 3.3, -3.4); barril(g, 3.8, -2.7, .8); engradado(g, -3.5, -2.2); poste(g, 3.1, -6.5); poste(g, -3.1, -10);
+    chao(g, '#c7b28e', 'areia', 6.4, 40, .012, .6);
+    tufos(g, s, 14, 3.4, 5, -20, 3);
+    poste(g, 3.1, -6.5); poste(g, -3.1, -10);
     const cores = ['#e9d9bb', '#d9b48a', '#f0e3c8', '#cfd8c0'];
     for (let i = 0; i < 5; i++) for (const lado of [-1, 1]) casa(g, lado * (5 + s() * .7), -1.5 - i * 4.3 - s(), -lado * (Math.PI / 2 - .25), .9 + s() * .25, cores[(s() * 4) | 0], s() < .7 ? '#b9502f' : '#8a5a3a');
     casa(g, -2.6, -22, 0, 1.3); casa(g, 3, -24, 0, 1.15, '#d9b48a');
@@ -179,8 +167,8 @@ const MUNDO = {
     montanha(g, 0, -75, 20, 28);
   },
   castelo(g, s) {
-    chao(g, '#6ea84a', 'grama'); chao(g, '#c7b28e', 'calcada', 4.6, 24, .012, .9);
-    tufos(g, s, 50, 2.6, 6, -10, 3); for (const x of [-1.6, 1.6]) tocha(g, x, 1.7, -11.2); barril(g, 4, -8); barril(g, 4.6, -7.4, .8); engradado(g, -4.2, -7.5); bandeirinhas(g, -8, 4.4, 10);
+    chao(g, '#6ea84a', 'grama'); chao(g, '#c7b28e', 'areia', 4.6, 24, .012, .6);
+    tufos(g, s, 12, 2.6, 6, -10, 3); for (const x of [-1.6, 1.6]) tocha(g, x, 1.7, -11.2);
     const pedra = '#b9ad99';
     for (const x of [-6, 6]) bloco(g, 8, 4.6, 1.4, pedra, 'pedra', x, 2.3, -12, .5);
     bloco(g, 4.2, 1.6, 1.4, pedra, 'pedra', 0, 3.8, -12, .5);
@@ -228,7 +216,7 @@ const MUNDO = {
   },
   floresta(g, s) {
     chao(g, '#5f9a44', 'grama'); chao(g, '#a8855a', 'areia', 2.6, 40, .012, .6);
-    tufos(g, s, 110, 1.4, 6, -16, 3);
+    tufos(g, s, 40, 1.4, 6, -16, 3);
     for (let i = 0; i < 70; i++) { const x = (i % 2 ? 1 : -1) * (2.6 + s() * 16), z = 3 - s() * 32; if (z > -1 && Math.abs(x) < 4.6) continue; arvore(g, x, z, 1 + s() * 1.2, s() < .45 ? 'pinheiro' : 'redonda'); }
     for (let i = 0; i < 16; i++) arvore(g, -14 + i * 1.9, -30 - s() * 4, 2 + s(), 'pinheiro');
     for (let i = 0; i < 26; i++) { const x = (i % 2 ? 1 : -1) * (1.7 + s() * 3), z = 1 - s() * 12; if (s() < .5) peca(g, esf(.2 + s() * .25), mat('#4a8a38', 'liso'), x, .1, z); else { peca(g, cil(.04, .05, .2, 8), '#f4efe2', x, .1, z); peca(g, esf(.11), '#d8453a', x, .2, z).scale.y = .6; } }
@@ -243,7 +231,7 @@ const MUNDO = {
   },
   cidade(g, s) {
     chao(g, '#8d929c', 'liso'); chao(g, '#4a4e59', 'liso', 7, 60, .012, .5);
-    for (const [x, z] of [[-3.4, -5], [3.4, -11]]) poste(g, x, z); banca(g, -4.2, -7, .6, '#2b8ad0'); barril(g, 4, -4.5); engradado(g, 4.4, -3.4);
+    for (const [x, z] of [[-3.4, -5], [3.4, -11]]) poste(g, x, z);
     for (let z = 2; z > -28; z -= 3) bloco(g, .18, .02, 1.4, '#f4e27a', null, 0, .02, z);
     const cores = ['#c9775a', '#d9c39a', '#8aa3bd', '#b98fb0', '#9ab58a'];
     for (let i = 0; i < 6; i++) for (const lado of [-1, 1]) { const h = 4 + s() * 7, z = -2 - i * 5; bloco(g, 3.4, h, 4.4, cores[(s() * 5) | 0], 'janelas', lado * 6.6, h / 2, z, .32); bloco(g, 3.6, .25, 4.6, '#5a5560', null, lado * 6.6, h + .1, z); }
@@ -255,7 +243,7 @@ const MUNDO = {
     bloco(g, 3, 1.7, .1, '#2f5a48', 'liso', -2, 2.9, -4.1); bloco(g, 3.2, .1, .16, '#8a5a34', null, -2, 2.02, -4.1);
     for (let i = 0; i < 5; i++) bloco(g, .5 + s() * 1.4, .05, .02, '#e8f4ee', null, -2.4 + s() * .6, 3.55 - i * .3, -4.04);
     estante(g, 3.4, -3.9); janela(g, 1, 3.2, -4.1, 1.5, 1.6);
-    pendente(g, -1.8, -1.8); pendente(g, 1.8, -1.8); quadroParede(g, -4.4, 2.9, -4.12, .9, 1.1, '#5fc8ff'); barril(g, 4.6, -3.2, .8); engradado(g, -4.7, -3.2);
+    pendente(g, -1.8, -1.8); pendente(g, 1.8, -1.8); quadroParede(g, -4.4, 2.9, -4.12, .9, 1.1, '#5fc8ff');
     for (const x of [-3.6, 2.2]) { bloco(g, 2.2, .14, .9, '#8a5a34', 'tabuas', x, .95, -3.1); for (const dx of [-1, 1]) bloco(g, .12, .9, .7, '#5a3b28', null, x + dx, .45, -3.1);
       for (let i = 0; i < 4; i++) { const cx = x - .8 + i * .5, cor = ['#5fe08a', '#ff6fa0', '#5fc8ff', '#ffd23f'][(s() * 4) | 0]; peca(g, i % 2 ? esf(.17) : cone(.18, .34, 14), cor, cx, i % 2 ? 1.19 : 1.19, -3.1); peca(g, cil(.04, .04, .2, 8), '#d8eef4', cx, 1.42, -3.1); } }
   },

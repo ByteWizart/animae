@@ -16,7 +16,7 @@ self.document = { createElement: () => new OffscreenCanvas(1, 1) };
 const U = .00225;
 let ren = null, cena = null, camera = null, quadro = null, atores = [], alvoRT = null, fim = null, camFim = null, cenaFim = null, foco = 0;
 let saida = null, lona2d = null, base = {}, acab = {};
-const PADRAO = { contorno: 1, desfoque: 1, filtro: '' };
+const PADRAO = { contorno: 1, desfoque: 1.4, filtro: '' };
 const lim = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const suave = p => { p = lim(p); return p * p * (3 - 2 * p); };
 

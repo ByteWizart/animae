@@ -104,11 +104,6 @@ function casa(to, x, z, s, telhado, parede) {
   peca(g, caixa(.66, 1.15, .08, .02), '#5a2f2a', -.5, .57, 1.12, .02);
   peca(g, caixa(.66, .6, .08, .02), '#ffd27a', .65, 1.15, 1.12, .02);
 }
-function bandeirinhas(to, y, z, r) {
-  const cores = ['#e8443c', '#f2b035', '#2f9f8f', '#8a5fd0', '#f4f4f4'], pts = [];
-  for (let i = 0; i <= 26; i++) { const u = i / 26, x = -9 + u * 18, yy = y + Math.pow(u * 2 - 1, 2) * 1.5; pts.push(new THREE.Vector3(x, yy, z)); if (i % 1 === 0 && i < 26) { const f = peca(to, caixa(.42, .55, .03, .01), cores[Math.floor(r() * 5)], x + .3, yy - .34, z, 0); f.rotation.z = (r() - .5) * .25; f.castShadow = false; } }
-  peca(to, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, .025, 6), '#3a2a30', 0, 0, 0, 0);
-}
 function coluna(to, x, z, h, cor) {
   peca(to, caixa(1.1, .35, 1.1), cor, x, .17, z); peca(to, cil(.36, .42, h, 14), cor, x, h / 2 + .35, z, .03); peca(to, caixa(1.15, .4, 1.15), cor, x, h + .55, z);
 }
@@ -167,7 +162,7 @@ export function montarMundo(mundo, hora) {
     case 'montanha':
       montes(c, '#8a86c0', '#f2f0ff', r); penhascos(c, '#c4806a', '#a86a62', r);
       pagode(c, -4.6, -9, 1.05, '#3b4fa0'); estatua(c, 3.6, -11, 1.35, '#b9a7a8'); estatua(c, .2, -17, 1.5, '#a89aa6');
-      cerejeira(c, 5.4, -4.5, 1, '#ffb0cc', r); cerejeira(c, -6, -3, .85, '#ffb0cc', r); bandeirinhas(c, 7, -8, r);
+      cerejeira(c, 5.4, -4.5, 1, '#ffb0cc', r); cerejeira(c, -6, -3, .85, '#ffb0cc', r);
       break;
     case 'neve':
       montes(c, '#9aa8d8', '#ffffff', r); penhascos(c, '#aab4d4', '#e4ebfa', r);
@@ -185,7 +180,6 @@ export function montarMundo(mundo, hora) {
       casa(c, -5.2, -7, 1.15, '#3b4fa0', '#f0e0c8'); casa(c, 5.3, -8, 1.2, '#b4443c', '#f4e8d0'); casa(c, -1.8, -14, 1.3, '#2f7a6e', '#f0d8c0'); casa(c, 3.2, -16, 1.1, '#8a4a90', '#f4e0d8');
       cerejeira(c, -3.6, -4.8, .9, '#ffa8c8', r); cerejeira(c, 4, -4.4, 1, '#ffa8c8', r); cerejeira(c, .8, -11, 1.3, '#ffc0d8', r); cerejeira(c, -7, -12, 1.4, '#ffa8c8', r);
       for (const sd of [-1, 1]) for (let i = 0; i < 3; i++) { peca(c, cil(.06, .08, 1.7, 8), '#5a3a30', sd * 3.5, .85, -1.5 - i * 3); peca(c, caixa(.4, .5, .4, .1), hora === 'noite' || hora === 'tarde' ? liso('#ffd27a') : toon('#e8603c'), sd * 3.5, 1.85, -1.5 - i * 3); }
-      bandeirinhas(c, 6.6, -7, r);
       break;
     case 'vulcao': {
       penhascos(c, '#4a3440', '#33242e', r);

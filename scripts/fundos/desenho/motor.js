@@ -275,16 +275,6 @@ export function desenho() {
     efeitos(w, fx, cam.alvoFx, k, t);
     const c = new THREE.PerspectiveCamera(cam.fov, W / H, .25, 320);
     c.position.set(...cam.pos); c.lookAt(...cam.meio); c.rotateZ(cam.roll);
-    // um objeto bem perto da lente, no canto: dá profundidade (um a cada três planos abertos)
-    if (w.frente) for (const f of Object.values(w.frente)) f.visible = false;
-    if (i % 3 === 1 && cam.nome !== 'perto' && cam.nome !== 'detalhe') {
-      const tipo = FECHADOS.has(nome) ? ['vela', 'barril', 'bau'][i % 3] : ['barril', 'caixa', 'pedra'][(i / 3 | 0) % 3];
-      w.frente = w.frente || {};
-      let f = w.frente[tipo]; if (!f) { f = w.frente[tipo] = criarObjeto(tipo, {}).g; w.cena.add(f); }
-      const dist = Math.hypot(cam.pos[0] - cam.meio[0], cam.pos[2] - cam.meio[2]) * .7, tv = Math.tan(rad(cam.fov / 2));
-      const v = new THREE.Vector3((i % 2 ? -1 : 1) * tv * (W / H) * dist * 1.02, 0, -dist).applyQuaternion(c.quaternion).add(c.position);
-      f.visible = true; f.position.set(v.x, 0, v.z); f.scale.setScalar(.65);
-    }
     const tremor = fx.find(f => f.tipo === 'tremor' || f.tipo === 'explosao');
     if (tremor) { const q = k - num(tremor.em, 0); if (q >= 0 && q < .6) { const a = .07 * (1 - q / .6); c.position.x += Math.sin(q * 75) * a; c.position.y += Math.cos(q * 61) * a; } }
     for (const a of cartas) a.carta.rotation.y = Math.atan2(c.position.x - a.g.position.x, c.position.z - a.g.position.z);

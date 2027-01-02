@@ -37,10 +37,13 @@ LIBERDADE TOTAL
   Exemplo: ajuda.remotion('tremor', { de: tempos[2][0], ate: tempos[2][1] });
 
 DIREÇÃO (é o que separa um vídeo bom de um parado)
+- MENOS É MAIS: a tela já tem a legenda. Cada plano mostra UMA coisa principal, grande e no centro, com no máximo 2 personagens e 2 objetos seus. Não encha o cenário de enfeites.
+- Nada de texto na tela (ajuda.texto ou tela2d) que repita a narração; no máximo um texto curto, na última frase.
+- No máximo 2 ou 3 efeitos no vídeo inteiro, cada um num momento com motivo.
 - Um plano por frase: mude o enquadramento a cada tempos[i]. Comece perto, no rosto ou no objeto principal.
 - Mostre cada frase ao pé da letra: o que é dito aparece, se mexe ou reage.
 - Personagens reagem: troquem rosto e pose quando algo acontece.
-- Um efeito forte ou um texto na última frase.
+- Feche com um efeito ou um texto, não os dois.
 
 EXEMPLO DE quadro(t)
   return function quadro(t) {
