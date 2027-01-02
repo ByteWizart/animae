@@ -35,6 +35,19 @@ Você decide o visual, a câmera, o ritmo, o número de cenas, personagens, efei
 - ajuda.interpolar(t, [0, 1, 3], [0, 10, 5]) e ajuda.mola(t, inicio): como o interpolate e o spring do Remotion.
 - Efeitos do vídeo renderizado na nuvem (chame no montar): ajuda.remotion('zoom'|'tremor'|'flash'|'barra'|'entrada', { forca, de, ate }); ajuda.ffmpeg('cinema'|'granulado'|'vinheta'|'nitidez'|'pb'|'grave'|'eco'|'cor', { forca, de, ate, contraste, saturacao, brilho, matiz }).
 
+MODELOS E IMAGENS PRONTOS (use bastante: ficam muito melhores que caixas)
+Escreva o nome exato, entre aspas, no próprio código (o app baixa o que estiver citado; até 60).
+- ajuda.modelo(cena, 'cemiterio/gravestone', { altura, x, y, z, giro }): devolve um Group.
+  cemiterio/ gravestone gravemarker_a gravemarker_b grave_a grave_b coffin crypt shrine skull bone_a ribcage lantern_standing lantern_hanging candle candle_triple fence fence_gate arch_gate bench tree_dead_large tree_dead_medium tree_pine_orange_large tree_pine_yellow_large pumpkin_orange_jackolantern plaque path_a floor_dirt post_lantern
+  cidade/ building_a building_b building_c building_d building_e building_f building_g building_h road_straight road_junction road_corner car_sedan car_taxi car_police car_hatchback car_stationwagon streetlight trafficlight_a bench bush dumpster firehydrant watertower box_a box_b
+  movel/ bed_single_a bed_double_a chair_a chair_b table_medium table_small table_low couch armchair shelf_b_large cabinet_medium lamp_standing lamp_table pictureframe_large_a rug_oval_a pillow_a book_set cactus_medium_a
+  cozinha/ kitchentable_a stove_single oven fridge_a pot_a pan_a plate food_burger food_dinner food_stew crate_potatoes
+  castelo/ barrel_large barrel_small banner_red banner_blue chest chest_gold coin_stack_large torch_lit torch_mounted table_long chair key sword_shield wall wall_doorway wall_window_open floor_tile_large floor_wood_large pillar stairs
+- ajuda.modelo(cena, 'heroi/knight', { altura: 2 }): personagem 3D com esqueleto. heroi/ knight mage barbarian rogue rogue_hooded. Com { armas: true } eles seguram as armas.
+  No quadro: boneco.animar('Idle'|'Walking_A'|'Running_A'|'Cheer'|'Interact'|'Sit_Chair_Idle'|'Lie_Idle'|'Jump_Full_Short'|'Spellcast_Shoot', t).
+- ajuda.imagem(cena, 'emoji/skull', altura): imagem 3D flutuante. ajuda.foto('emoji/crown') para tela2d.drawImage.
+  emoji/ seguido do nome em inglês do emoji, com _ entre as palavras: skull crown fire light_bulb money_bag ghost rocket globe_showing_americas red_heart warning alarm_clock scroll newspaper coffin headstone star trophy locked key magnifying_glass_tilted_left
+
 DIREÇÃO (é o que separa um vídeo bom de um parado)
 - Faça um vídeo rico e vivo, como um estúdio de animação: cenários detalhados seus, objetos com partes que se mexem, personagens que agem, câmera de cinema, luz que muda com a história.
 - Mostre cada frase na tela no momento em que é dita.

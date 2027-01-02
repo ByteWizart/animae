@@ -453,6 +453,9 @@ No "3D em código" há também o pedido de **história longa, vários cenários*
 
 O "3D em código" também permite pós-processamento próprio (`ajuda.renderizar`), brilho, materiais PBR, quinas arredondadas e esconder a legenda do app. Tudo segue isolado no Worker, sem rede.
 
+### Modelos e imagens prontos
+A cena em código pode citar `'cemiterio/gravestone'`, `'heroi/knight'`, `'emoji/skull'` etc. (`public/js/catalogo.js`, gerado por `scripts/catalogo.py`). O app baixa do GitHub só o que o código cita e guarda no aparelho. KayKit (CC0) e Fluent Emoji (MIT).
+
 ## Renderizar na nuvem (Remotion + ffmpeg)
 
 No app, os vídeos 3D podem ser montados no GitHub em vez de no celular (passo 3, "Renderizar na nuvem").

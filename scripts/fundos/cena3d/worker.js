@@ -8,6 +8,8 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { clone as clonarModelo } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { montarMundo, MUNDOS, peca, grupo, bloco, mat, caixa, cil, esf, cone, aro, sorte, tela } from '../desenho/mundo.js';
 import { criarObjeto, OBJETOS } from '../desenho/objetos.js';
@@ -20,8 +22,11 @@ const EXTRAS = { RoundedBoxGeometry, mergeGeometries, RoomEnvironment, EffectCom
 const THREE = { ...BASE, ...EXTRAS };
 Object.assign(self, EXTRAS);
 const enviar = self.postMessage.bind(self);
+// a única "rede" que sobra: ler data: e blob:, que é como o carregador de modelos abre as texturas
+const buscarReal = self.fetch.bind(self);
+const buscarLocal = (a, b) => (/^(data|blob):/i.test(typeof a === 'string' ? a : (a && a.url) || '') ? buscarReal(a, b) : Promise.reject(new Error('sem rede')));
 for (const nome of ['indexedDB', 'caches', 'BroadcastChannel', 'Worker', 'SharedWorker', 'importScripts', 'fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'postMessage', 'close']) {
-  for (let o = self; o; o = Object.getPrototypeOf(o)) if (Object.getOwnPropertyDescriptor(o, nome)) { try { Object.defineProperty(o, nome, { value: undefined, configurable: false, writable: false }); } catch { /* o CSP já barra a rede */ } }
+  for (let o = self; o; o = Object.getPrototypeOf(o)) if (Object.getOwnPropertyDescriptor(o, nome)) { try { Object.defineProperty(o, nome, { value: nome === 'fetch' ? buscarLocal : undefined, configurable: false, writable: false }); } catch { /* o CSP já barra a rede */ } }
 }
 // os cenários pintam texturas em <canvas>: no Worker, é um OffscreenCanvas
 self.document = { createElement: () => new OffscreenCanvas(1, 1) };
@@ -150,7 +155,53 @@ const pedirFx = onde => (nome, o = {}) => {
   fx.push(item);
 };
 
+/* ---------- modelos e imagens prontos (chegam já baixados) ---------- */
+let modelos = new Map(), imagens = new Map();
+async function abrirRecursos(recursos) {
+  modelos = new Map(); imagens = new Map();
+  const leitor = new GLTFLoader();
+  for (const [nome, r] of Object.entries(recursos || {})) {
+    if (r.imagem) imagens.set(nome, await createImageBitmap(r.imagem));
+    else modelos.set(nome, await leitor.parseAsync(r.modelo, ''));
+  }
+}
+// põe um modelo em pai; devolve um Group. Com { altura } ele é redimensionado; os pés ficam em y = 0
+function modelo(pai, nome, { altura, x = 0, y = 0, z = 0, giro = 0, armas = false } = {}) {
+  const g = new BASE.Group(); g.position.set(x, y, z); g.rotation.y = giro; pai.add(g);
+  const m = modelos.get(nome);
+  if (!m) { const c = new BASE.Mesh(new BASE.BoxGeometry(1, 1, 1), new BASE.MeshStandardMaterial({ color: '#8d8a96' })); c.position.y = .5; g.add(c); g.animacoes = []; g.animar = () => g; return g; }
+  const obj = clonarModelo(m.scene);
+  obj.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; } });
+  // os heróis vêm com todas as armas na mão ao mesmo tempo: só aparecem se pedirem
+  if (!armas && nome.startsWith('heroi/')) obj.traverse(o => { if (/sword|shield|axe|knife|crossbow|wand|staff|mug|spellbook|throwable|quiver|dagger/i.test(o.name)) o.visible = false; });
+  if (altura) { const cx = new BASE.Box3().setFromObject(obj), h = cx.max.y - cx.min.y || 1, k = altura / h; obj.scale.setScalar(k); obj.position.y = -cx.min.y * k; }
+  g.add(obj);
+  const mixer = m.animations.length ? new BASE.AnimationMixer(obj) : null;
+  let acao = null, atual = '';
+  g.animacoes = m.animations.map(a => a.name);
+  // põe a animação no instante t (chamar no quadro)
+  g.animar = (qual, t) => {
+    if (!mixer) return g;
+    const clipe = m.animations.find(a => a.name === qual) || m.animations.find(a => a.name === 'Idle') || m.animations[0];
+    if (clipe.name !== atual) { if (acao) acao.stop(); acao = mixer.clipAction(clipe); acao.play(); atual = clipe.name; }
+    mixer.setTime(((t % clipe.duration) + clipe.duration) % clipe.duration);
+    return g;
+  };
+  return g.animar('Idle', 0);
+}
+// imagem pronta como plaquinha 3D, sempre de frente
+function imagem(pai, nome, altura = 1) {
+  const bm = imagens.get(nome), lona = new OffscreenCanvas(256, 256), c = lona.getContext('2d');
+  if (bm) c.drawImage(bm, 0, 0, 256, 256);
+  const mapa = new BASE.CanvasTexture(lona); mapa.colorSpace = BASE.SRGBColorSpace;
+  const sp = new BASE.Sprite(new BASE.SpriteMaterial({ map: mapa, alphaTest: .35, fog: false })), g = new BASE.Group();
+  sp.scale.set(altura, altura, 1); g.add(sp); pai.add(g);
+  return g;
+}
+const foto = nome => imagens.get(nome) || new OffscreenCanvas(1, 1); // para tela2d.drawImage
+
 const ajuda = {
+  modelo, imagem, foto,
   interpolar, mola, acabamento, remotion: pedirFx('remotion'), ffmpeg: pedirFx('ffmpeg'),
   interfaceApp: tela_, renderizar, brilho, ambiente, caixaRedonda,
   mundo: (nome, hora) => montarMundo(MUNDOS.includes(nome) ? nome : 'vila', hora).cena,
@@ -180,9 +231,9 @@ function iniciar({ codigo, W, H, linhas, tempos, total, legendas }) {
   base = { ...acab };
 }
 
-self.onmessage = ({ data }) => {
+self.onmessage = async ({ data }) => {
   try {
-    if (data.tipo === 'iniciar') { iniciar(data); return enviar({ id: data.id, efeitos: fx, tela: telaDoApp }); }
+    if (data.tipo === 'iniciar') { await abrirRecursos(data.recursos); iniciar(data); return enviar({ id: data.id, efeitos: fx, tela: telaDoApp }); }
     foco = 0; acab = { ...base };
     lona2d.reset(); // a camada 2D começa limpa em cada quadro
     const outra = quadro(data.t), alvo = outra && outra.isScene ? outra : cena;

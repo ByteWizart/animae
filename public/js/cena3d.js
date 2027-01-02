@@ -33,7 +33,11 @@
       if (atual(h, t, W, H)) return ultimo.bitmap;
       try {
         await conferir();
-        if (!w) { w = new Worker(URL3D); pronto = pedir({ tipo: 'iniciar', codigo: String(h.codigo || ''), W, H, linhas: h.linhas, tempos: h.linhasT, total: h.total, legendas: h.legendas }, 90000); }
+        if (!w) {
+          // o Worker não tem rede: os modelos citados no código são baixados aqui e mandados prontos
+          const recursos = window.MODELOS ? await window.MODELOS.preparar(h.codigo) : {};
+          w = new Worker(URL3D); pronto = pedir({ recursos, tipo: 'iniciar', codigo: String(h.codigo || ''), W, H, linhas: h.linhas, tempos: h.linhasT, total: h.total, legendas: h.legendas }, 90000);
+        }
         { const r0 = await pronto; fx = r0.efeitos || []; telaCfg = r0.tela || {}; }
         const r = await pedir({ tipo: 'quadro', t }, 20000);
         if (ultimo) ultimo.bitmap.close();

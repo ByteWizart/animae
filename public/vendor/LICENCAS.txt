@@ -23,3 +23,7 @@ THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRI
 AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF
 CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
 IN THE SOFTWARE.
+
+Modelos 3D e imagens baixados pelo app quando o código da cena os cita (não vêm dentro do app):
+- KayKit (Kay Lousberg, www.kaylousberg.com) - Halloween, City Builder, Furniture, Restaurant, Dungeon e Adventurers - CC0 1.0. github.com/KayKit-Game-Assets
+- Fluent Emoji (Microsoft) - MIT. github.com/microsoft/fluentui-emoji
