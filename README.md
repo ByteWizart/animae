@@ -451,6 +451,8 @@ Depois de editar algo em `scripts/fundos/`, é preciso gerar `public/vendor/fund
 
 No "3D em código" há também o pedido de **história longa, vários cenários** (45 a 60 s, 10 a 14 lugares, pulos, corridas, veículos, efeitos de gibi, sons e legenda branca).
 
+O "3D em código" também permite pós-processamento próprio (`ajuda.renderizar`), brilho, materiais PBR, quinas arredondadas e esconder a legenda do app. Tudo segue isolado no Worker, sem rede.
+
 ## Renderizar na nuvem (Remotion + ffmpeg)
 
 No app, os vídeos 3D podem ser montados no GitHub em vez de no celular (passo 3, "Renderizar na nuvem").

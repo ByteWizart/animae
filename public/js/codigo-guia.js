@@ -8,7 +8,7 @@ RESPONDA COM DOIS BLOCOS, nesta ordem e sem outro texto.
 1) Bloco \`\`\`json (sem nenhum código dentro):
 {"historia":{"estilo":"codigo","titulo":"...","conferir":"","linhas":["frase 1","frase 2"],"fim":1.4}}
 2) Bloco \`\`\`js com exatamente esta forma:
-function montar({ THREE, cena, camera, ajuda, linhas, tempos, total, largura, altura, tela2d, renderizador }) {
+function montar({ THREE, cena, camera, ajuda, linhas, tempos, total, largura, altura, tela2d, renderizador, legendas }) {
   // crie tudo aqui, uma vez
   return function quadro(t) {
     // posicione objetos e câmera só a partir de t (segundos)
@@ -16,34 +16,28 @@ function montar({ THREE, cena, camera, ajuda, linhas, tempos, total, largura, al
   };
 }
 
-REGRAS DO CÓDIGO
-- THREE já existe: não use import, export, loaders, arquivos, URLs, DOM nem setTimeout.
-- tempos[i] = [início, fim] da frase i na voz. Use esses valores (nunca segundos fixos): os tempos mudam quando a voz é gravada.
-- quadro(t) é chamado fora de ordem: não acumule estado (nada de x += ...). Tudo é função de t.
-- Não crie geometria, material ou textura dentro de quadro(t); só mude posição, rotação, escala e visible.
-- Cada frase muda algo na tela; a câmera nunca fica parada. Chão em y = 0, ação perto da origem, vídeo vertical: câmera a 5–10 de distância.
-- Já há luzes e céu em cena.
+O QUE É OBRIGATÓRIO (só isto)
+- THREE já existe com os extras: não use import, loaders, arquivos, URLs, DOM nem setTimeout. Texturas: desenhe em new OffscreenCanvas(l, a) e use THREE.CanvasTexture.
+- quadro(t) é chamado fora de ordem: tudo é função de t, sem estado acumulado (nada de x += ...).
+- Crie geometrias, materiais e texturas no montar; no quadro, só mude propriedades (posição, cor, uniforms, visible).
+- tempos[i] = [início, fim] da frase i. Use esses valores, nunca segundos fixos.
 
 LIBERDADE TOTAL
-- Você pode usar qualquer recurso do Three.js que não precise de arquivo: geometrias próprias, ShaderMaterial, partículas, luzes, neblina, várias cenas. As AJUDAS e o EXEMPLO são atalhos, não limites: invente cenários, criaturas, transições e câmeras.
-- tela2d é um contexto 2D (canvas) do tamanho do vídeo, desenhado por cima do 3D e limpo a cada quadro: títulos animados, gráficos, balões de fala, molduras, cortinas de transição. Deixe o terço de baixo livre para a legenda.
-- ajuda.acabamento({ contorno: 0 a 3, desfoque: 0 a 2, filtro: 'sepia(0.5) saturate(1.4)' }): muda o visual, no montar (vale sempre) ou no quadro (vale naquele quadro).
-- ajuda.interpolar(t, [0, 1, 3], [0, 10, 5]) e ajuda.mola(t, inicio) funcionam como o interpolate e o spring do Remotion.
-- Efeitos do vídeo final (só aparecem no vídeo renderizado na nuvem). Chame dentro do montar, não no quadro; de/ate são segundos (use tempos) e forca vai de 0 a 3 (1 = normal):
-  ajuda.remotion(nome, { forca, de, ate }): zoom, tremor, flash (os três acontecem no começo de cada frase), barra (de progresso), entrada (surgir no começo e sumir no fim).
-  ajuda.ffmpeg(nome, { forca, de, ate }): cinema, granulado, vinheta, nitidez, pb, grave, eco (o eco vale o vídeo todo).
-  ajuda.ffmpeg('cor', { contraste: 1.2, saturacao: 1.4, brilho: 0.02, matiz: 0, de, ate }).
-  Use com intenção: tremor num susto, pb numa lembrança do passado, flash numa virada.
-  Exemplo: ajuda.remotion('tremor', { de: tempos[2][0], ate: tempos[2][1] });
+Você decide o visual, a câmera, o ritmo, o número de cenas, personagens, efeitos e textos. Nada abaixo é obrigatório: as ajudas são atalhos e você pode fazer tudo à mão em Three.js.
+- Estilo: cartum, PBR realista, neon, papel, maquete, pixel, noir... qualquer um.
+- THREE inclui RoundedBoxGeometry, mergeGeometries, RoomEnvironment, EffectComposer, RenderPass, ShaderPass, UnrealBloomPass, OutputPass, além de ShaderMaterial, InstancedMesh, Points, curvas, ExtrudeGeometry, LatheGeometry, TubeGeometry etc.
+- Acabamento: por padrão há contorno a nanquim e fundo desfocado. ajuda.acabamento({ cru: true }) desliga tudo e mostra suas luzes e materiais como são; ou ajuste { contorno: 0 a 3, desfoque: 0 a 4, filtro: 'css' }.
+- ajuda.brilho({ forca, raio, limite }): brilho de neon (bloom), no montar. ajuda.ambiente(cena, 0.6): reflexos para materiais PBR. ajuda.caixaRedonda(x, y, z, raio): peças com quinas arredondadas.
+- Sombras: renderizador.shadowMap já está ligado; crie suas luzes, neblina e céu à vontade.
+- ajuda.renderizar((cena, camera, t) => { ... }): você assume o desenho: tela dividida (setViewport/setScissor), transições entre cenas com render targets, câmeras próprias, sua cadeia de pós-processamento.
+- tela2d: canvas 2D do tamanho do vídeo, por cima de tudo, limpo a cada quadro: tipografia animada, mapas, gráficos, balões, transições, qualquer desenho.
+- ajuda.interfaceApp({ legenda: false, titulo: false, marca: false, vinheta: false }) no montar: esconde o que o app escreve; aí desenhe sua própria legenda com legendas = [{t0, t1, texto}].
+- ajuda.interpolar(t, [0, 1, 3], [0, 10, 5]) e ajuda.mola(t, inicio): como o interpolate e o spring do Remotion.
+- Efeitos do vídeo renderizado na nuvem (chame no montar): ajuda.remotion('zoom'|'tremor'|'flash'|'barra'|'entrada', { forca, de, ate }); ajuda.ffmpeg('cinema'|'granulado'|'vinheta'|'nitidez'|'pb'|'grave'|'eco'|'cor', { forca, de, ate, contraste, saturacao, brilho, matiz }).
 
 DIREÇÃO (é o que separa um vídeo bom de um parado)
-- MENOS É MAIS: a tela já tem a legenda. Cada plano mostra UMA coisa principal, grande e no centro, com no máximo 2 personagens e 2 objetos seus. Não encha o cenário de enfeites.
-- Nada de texto na tela (ajuda.texto ou tela2d) que repita a narração; no máximo um texto curto, na última frase.
-- No máximo 2 ou 3 efeitos no vídeo inteiro, cada um num momento com motivo.
-- Um plano por frase: mude o enquadramento a cada tempos[i]. Comece perto, no rosto ou no objeto principal.
-- Mostre cada frase ao pé da letra: o que é dito aparece, se mexe ou reage.
-- Personagens reagem: troquem rosto e pose quando algo acontece.
-- Feche com um efeito ou um texto, não os dois.
+- Faça um vídeo rico e vivo, como um estúdio de animação: cenários detalhados seus, objetos com partes que se mexem, personagens que agem, câmera de cinema, luz que muda com a história.
+- Mostre cada frase na tela no momento em que é dita.
 
 EXEMPLO DE quadro(t)
   return function quadro(t) {

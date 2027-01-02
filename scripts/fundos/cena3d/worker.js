@@ -1,12 +1,24 @@
 // Roda o JavaScript Three.js do modo "3D em código" num Worker isolado. Vira public/vendor/cena3d.js (veja LEIAME.md).
 // O código vem de uma IA ou foi colado: aqui não há página, armazenamento nem rede (o servidor manda um CSP só para este arquivo).
-import * as THREE from 'three';
+import * as BASE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { montarMundo, MUNDOS, peca, grupo, bloco, mat, caixa, cil, esf, cone, aro, sorte, tela } from '../desenho/mundo.js';
 import { criarObjeto, OBJETOS } from '../desenho/objetos.js';
 import { desenhar, PAPEIS, NOMES, POSES, ROSTOS } from '../desenho/elenco.js';
 import { ACABA } from '../desenho/motor.js';
 import { ferramentas } from './ricks.js';
 
+// o código da cena recebe o Three.js com os extras juntos (também valem como nomes soltos)
+const EXTRAS = { RoundedBoxGeometry, mergeGeometries, RoomEnvironment, EffectComposer, RenderPass, ShaderPass, UnrealBloomPass, OutputPass };
+const THREE = { ...BASE, ...EXTRAS };
+Object.assign(self, EXTRAS);
 const enviar = self.postMessage.bind(self);
 for (const nome of ['indexedDB', 'caches', 'BroadcastChannel', 'Worker', 'SharedWorker', 'importScripts', 'fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'postMessage', 'close']) {
   for (let o = self; o; o = Object.getPrototypeOf(o)) if (Object.getOwnPropertyDescriptor(o, nome)) { try { Object.defineProperty(o, nome, { value: undefined, configurable: false, writable: false }); } catch { /* o CSP já barra a rede */ } }
@@ -111,7 +123,26 @@ function mola(t, inicio = 0, { forca = 12, balanco = 6 } = {}) {
 const acabamento = o => { Object.assign(acab, o || {}); };
 
 // efeitos do vídeo feito na nuvem: o código só escolhe nomes e números; quem monta o comando é o servidor de render
-let montando = false, fx = [];
+let montando = false, fx = [], telaDoApp = {}, desenhista = null, brilhoCfg = null, compositor = null;
+// o código pode esconder o que o app escreve por cima e desenhar o próprio em tela2d
+const tela_ = o => { if (montando) Object.assign(telaDoApp, o || {}); };
+// passa a cuidar do desenho: fn(cena, camera, t) usa o renderizador como quiser
+const renderizar = fn => { if (montando && typeof fn === 'function') desenhista = fn; };
+const brilho = (o = {}) => { if (montando) brilhoCfg = { forca: 0.7, raio: 0.5, limite: 0.8, ...o }; };
+// reflexos de estúdio para materiais PBR (MeshStandardMaterial, MeshPhysicalMaterial)
+function ambiente(cenaAlvo, intensidade = 0.6) {
+  const g = new BASE.PMREMGenerator(ren);
+  cenaAlvo.environment = g.fromScene(new RoomEnvironment(), 0.04).texture; cenaAlvo.environmentIntensity = intensidade; g.dispose();
+}
+const caixaRedonda = (x, y, z, r = 0.1) => new RoundedBoxGeometry(x, y, z, 3, Math.min(r, x / 2, y / 2, z / 2));
+function comBrilho(alvo) {
+  if (!compositor) {
+    const W = ren.domElement.width, H = ren.domElement.height, c = new EffectComposer(ren), cenaP = new RenderPass(alvo, camera);
+    const b = new UnrealBloomPass(new BASE.Vector2(W, H), brilhoCfg.forca, brilhoCfg.raio, brilhoCfg.limite);
+    c.addPass(cenaP); c.addPass(b); c.addPass(new OutputPass()); compositor = { c, cenaP };
+  }
+  compositor.cenaP.scene = alvo; compositor.c.render();
+}
 const pedirFx = onde => (nome, o = {}) => {
   if (!montando || fx.length >= 30) return;
   const item = { onde, nome: String(nome).slice(0, 12) };
@@ -121,13 +152,14 @@ const pedirFx = onde => (nome, o = {}) => {
 
 const ajuda = {
   interpolar, mola, acabamento, remotion: pedirFx('remotion'), ffmpeg: pedirFx('ffmpeg'),
+  interfaceApp: tela_, renderizar, brilho, ambiente, caixaRedonda,
   mundo: (nome, hora) => montarMundo(MUNDOS.includes(nome) ? nome : 'vila', hora).cena,
   objeto: (alvo, tipo, opcoes) => { const item = criarObjeto(OBJETOS.includes(tipo) ? tipo : 'caixa', opcoes || {}); alvo.add(item.g); return item.g; },
   personagem, peca, grupo, bloco, mat, caixa, cil, esf, cone, aro, sorte, tela,
   suave, trecho, surgir, enquadrar, texto, efeito,
 };
 
-function iniciar({ codigo, W, H, linhas, tempos, total }) {
+function iniciar({ codigo, W, H, linhas, tempos, total, legendas }) {
   ren = new THREE.WebGLRenderer({ canvas: new OffscreenCanvas(W, H), antialias: false });
   // mesmo acabamento do "Desenho 3D": contorno a nanquim e fundo desfocado
   alvoRT = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(W, H, THREE.UnsignedIntType) });
@@ -140,9 +172,9 @@ function iniciar({ codigo, W, H, linhas, tempos, total }) {
   saida = new OffscreenCanvas(W, H); lona2d = new OffscreenCanvas(W, H).getContext('2d'); acab = { ...PADRAO };
   const montar = new Function(`"use strict";\n${limpo}\n;return typeof montar === 'function' ? montar : null;`)();
   if (!montar) throw new Error('o código precisa ter a função montar()');
-  fx = []; montando = true;
+  fx = []; montando = true; telaDoApp = {}; desenhista = null; brilhoCfg = null; compositor = null;
   Object.assign(ajuda, ferramentas({ camera, lona: lona2d, objeto: ajuda.objeto, enquadrar, olhando: () => meio }));
-  quadro = montar({ THREE, cena, camera, ajuda, linhas, tempos, total, largura: W, altura: H, tela2d: lona2d, renderizador: ren, ELENCO: NOMES, OBJETOS, MUNDOS });
+  quadro = montar({ THREE, cena, camera, ajuda, linhas, tempos, total, largura: W, altura: H, tela2d: lona2d, renderizador: ren, legendas: legendas || [], ELENCO: NOMES, OBJETOS, MUNDOS });
   if (typeof quadro !== 'function') throw new Error('montar() precisa devolver a função quadro(t)');
   montando = false;
   base = { ...acab };
@@ -150,18 +182,25 @@ function iniciar({ codigo, W, H, linhas, tempos, total }) {
 
 self.onmessage = ({ data }) => {
   try {
-    if (data.tipo === 'iniciar') { iniciar(data); return enviar({ id: data.id, efeitos: fx }); }
+    if (data.tipo === 'iniciar') { iniciar(data); return enviar({ id: data.id, efeitos: fx, tela: telaDoApp }); }
     foco = 0; acab = { ...base };
     lona2d.reset(); // a camada 2D começa limpa em cada quadro
     const outra = quadro(data.t), alvo = outra && outra.isScene ? outra : cena;
     camera.updateMatrixWorld();
     for (const a of atores) { a.getWorldPosition(meio); a.rotation.y = Math.atan2(camera.position.x - meio.x, camera.position.z - meio.z); }
     if (!foco) { const a = atores.find(x => x.visible && x.parent === alvo); if (a) a.getWorldPosition(meio).y += 1; else meio.set(0, 1, 0); foco = camera.position.distanceTo(meio); }
-    camera.near = .25; camera.far = 320; camera.updateProjectionMatrix();
-    const min = Math.min(ren.domElement.width, ren.domElement.height) / 1080;
-    fim.uniforms.foco.value = foco; fim.uniforms.forca.value = 90 * min * .4 * foco / 4 * lim(+acab.desfoque || 0, 0, 4); fim.uniforms.raio.value = 13 * min * .4 * lim(+acab.desfoque || 0, 0, 2.5);
-    fim.uniforms.traco.value = Math.max(1, 1.9 * min) * lim(+acab.contorno || 0, 0, 3);
-    ren.setRenderTarget(alvoRT); ren.render(alvo, camera); ren.setRenderTarget(null); ren.render(cenaFim, camFim);
+    Math.random = sorte('q' + Math.round(data.t * 600)); // sorteio no quadro: igual sempre que o mesmo instante for pedido
+    ren.setRenderTarget(null); ren.setScissorTest(false); ren.setViewport(0, 0, ren.domElement.width, ren.domElement.height); ren.autoClear = true;
+    if (desenhista) desenhista(alvo, camera, data.t);
+    else if (brilhoCfg) comBrilho(alvo);
+    else if (acab.cru) ren.render(alvo, camera); // sem nanquim nem desfoque: materiais e luzes saem como o código fez
+    else {
+      camera.near = .25; camera.far = 320; camera.updateProjectionMatrix();
+      const min = Math.min(ren.domElement.width, ren.domElement.height) / 1080;
+      fim.uniforms.foco.value = foco; fim.uniforms.forca.value = 90 * min * .4 * foco / 4 * lim(+acab.desfoque || 0, 0, 4); fim.uniforms.raio.value = 13 * min * .4 * lim(+acab.desfoque || 0, 0, 2.5);
+      fim.uniforms.traco.value = Math.max(1, 1.9 * min) * lim(+acab.contorno || 0, 0, 3);
+      ren.setRenderTarget(alvoRT); ren.render(alvo, camera); ren.setRenderTarget(null); ren.render(cenaFim, camFim);
+    }
     const c = saida.getContext('2d');
     c.filter = String(acab.filtro || 'none'); c.drawImage(ren.domElement, 0, 0); c.filter = 'none';
     c.drawImage(lona2d.canvas, 0, 0);

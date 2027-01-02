@@ -248,8 +248,9 @@
     const tem = n => fx.find(f => f.tipo === n);
     if (tem('quente')) { c.fillStyle = 'rgba(255,150,60,.14)'; c.fillRect(0, 0, W, H); }
     if (tem('escuro')) { c.fillStyle = 'rgba(12,6,34,.38)'; c.fillRect(0, 0, W, H); }
+    const meu = codigo(h) ? window.CENA3D.tela() : {}; // o código da cena pode tirar o que o app põe por cima
     const g = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .42, W / 2, H / 2, Math.max(W, H) * .72);
-    g.addColorStop(0, 'rgba(20,8,44,0)'); g.addColorStop(1, 'rgba(20,8,44,.42)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    g.addColorStop(0, 'rgba(20,8,44,0)'); g.addColorStop(1, 'rgba(20,8,44,.42)'); c.fillStyle = g; if (meu.vinheta !== false) c.fillRect(0, 0, W, H);
     const raios = (n, dentro, cor, seed) => { c.fillStyle = cor; const R = Math.hypot(W, H); for (let i = 0; i < n; i++) { const a = (i + Math.sin(i * 91.7 + seed) * .4) / n * 6.283, r0 = dentro * (1 + .35 * Math.sin(i * 57.3 + seed * 3)); c.beginPath(); c.moveTo(W / 2 + Math.cos(a) * r0, H / 2 + Math.sin(a) * r0); c.lineTo(W / 2 + Math.cos(a - .012) * R, H / 2 + Math.sin(a - .012) * R); c.lineTo(W / 2 + Math.cos(a + .012) * R, H / 2 + Math.sin(a + .012) * R); c.fill(); } };
     if (tem('riscos')) raios(46, Math.min(W, H) * .5, 'rgba(255,255,255,.55)', Math.floor(t * 18));
     if (tem('foco')) raios(70, Math.min(W, H) * .46, 'rgba(20,8,40,.6)', Math.floor(t * 12));
@@ -267,14 +268,14 @@
       else if (P.corte === 'branco') { c.fillStyle = `rgba(255,255,255,${a})`; c.fillRect(0, 0, W, H); }
       else { c.globalAlpha = a; raios(60, 40, '#ffffff', 5); c.globalAlpha = 1; }
     }
-    if (h.mostrarTitulo !== false && t < 2.2) titulo(h.titulo); // o título é só o gancho: depois a tela fica com a cena e a legenda
-    if (h.legendas !== false && h.mostrarLegendas !== false) {
+    if (h.mostrarTitulo !== false && meu.titulo !== false && t < 2.2) titulo(h.titulo); // o título é só o gancho: depois a tela fica com a cena e a legenda
+    if (meu.legenda !== false && h.mostrarLegendas !== false) {
       const l = h.legendas.find(x => t >= x.t0 && t < x.t1);
       if (l) { const zoom = 1 + .18 * (1 - lim((t - l.t0) / .12)); let s = (H > W ? 92 : 70) * zoom; c.font = `900 ${s}px "Arial Black",Impact,sans-serif`; const w = c.measureText(l.texto.toUpperCase()).width; if (w > W * .9) s *= W * .9 / w; contorno(l.texto.toUpperCase(), W / 2, H * (H > W ? .775 : .86), s, h.legendaCor !== 'branca' && /\d|dez|mil|nunca/i.test(l.texto) ? '#ffd23f' : '#ffffff'); }
     }
     let marca = '@FalaCurioso', ligada = true;
     try { const cfg = JSON.parse(localStorage.getItem('canal.fala') || '{}'); if (cfg.arroba !== undefined) marca = cfg.arroba; if (cfg.marca === false) ligada = false; } catch { /* sem armazenamento */ }
-    if (ligada && marca) { c.globalAlpha = .9; contorno(marca, W / 2, H * .95, 38, '#fff', 8); c.globalAlpha = 1; }
+    if (ligada && marca && meu.marca !== false) { c.globalAlpha = .9; contorno(marca, W / 2, H * .95, 38, '#fff', 8); c.globalAlpha = 1; }
   }
 
   /* ---------- ligação com o app ---------- */

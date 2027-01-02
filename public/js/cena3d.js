@@ -2,7 +2,7 @@
 'use strict';
 (() => {
   const URL3D = 'vendor/cena3d.js';
-  let seguro = null, w = null, chave = '', pronto = null, falha = '', ultimo = null, fx = [], fila = Promise.resolve(), n = 0;
+  let seguro = null, w = null, chave = '', pronto = null, falha = '', ultimo = null, fx = [], telaCfg = {}, fila = Promise.resolve(), n = 0;
 
   // só roda se o servidor mandou o CSP que tira a rede do Worker; sem ele (site estático), não executa código nenhum
   const conferir = () => (window.ANIMAE_RENDER ? Promise.resolve() : seguro || (seguro = fetch(URL3D, { method: 'HEAD', cache: 'no-store' }).then(r => {
@@ -33,9 +33,9 @@
       if (atual(h, t, W, H)) return ultimo.bitmap;
       try {
         await conferir();
-        if (!w) { w = new Worker(URL3D); pronto = pedir({ tipo: 'iniciar', codigo: String(h.codigo || ''), W, H, linhas: h.linhas, tempos: h.linhasT, total: h.total }, 60000); }
-        fx = (await pronto).efeitos || [];
-        const r = await pedir({ tipo: 'quadro', t }, 8000);
+        if (!w) { w = new Worker(URL3D); pronto = pedir({ tipo: 'iniciar', codigo: String(h.codigo || ''), W, H, linhas: h.linhas, tempos: h.linhasT, total: h.total, legendas: h.legendas }, 90000); }
+        { const r0 = await pronto; fx = r0.efeitos || []; telaCfg = r0.tela || {}; }
+        const r = await pedir({ tipo: 'quadro', t }, 20000);
         if (ultimo) ultimo.bitmap.close();
         ultimo = { t, bitmap: r.bitmap };
         return r.bitmap;
@@ -54,5 +54,5 @@
     if (!certo && !ocupado && !(mesmo && falha)) { ocupado = true; const fim = () => { ocupado = false; avisar(); }; preparar(h, t, W, H).then(fim, fim); }
     return { bitmap: mesmo && ultimo ? ultimo.bitmap : null, erro: mesmo ? falha : '' };
   }
-  window.CENA3D = { preparar, olhar, efeitos: () => fx };
+  window.CENA3D = { preparar, olhar, efeitos: () => fx, tela: () => telaCfg };
 })();
