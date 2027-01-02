@@ -456,4 +456,6 @@ No app, os vídeos 3D podem ser montados no GitHub em vez de no celular (passo 3
 2. Crie um token fine-grained só para esse repositório, com **Contents: Read and write**.
 3. No app, abra a aba **ADM**, preencha `usuario/repositorio` e o token e toque em **Salvar**.
 
+No passo 3 há botões de efeitos: movimento (Remotion), imagem e som (ffmpeg). Eles só valem no vídeo feito na nuvem.
+
 Código: `nuvem/` (Remotion + ffmpeg), `server/nuvem.js` e `public/app/nuvem.js`.

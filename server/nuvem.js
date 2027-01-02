@@ -28,7 +28,7 @@ async function enviar(dir, b) {
   if (!cfg.token) throw erro(400, 'Configure a nuvem primeiro.');
   if (typeof b.story !== 'string' || typeof b.audio !== 'string') throw erro(400, 'Pedido incompleto.');
   const id = crypto.randomBytes(6).toString('hex');
-  const pedido = JSON.stringify({ story: b.story, audio: b.audio, total: +b.total, fps: +b.fps, res: String(b.res), aspect: String(b.aspect), canal: b.canal || {} });
+  const pedido = JSON.stringify({ story: b.story, audio: b.audio, total: +b.total, fps: +b.fps, res: String(b.res), aspect: String(b.aspect), canal: b.canal || {}, efeitos: Array.isArray(b.efeitos) ? b.efeitos.filter(e => typeof e === 'string').slice(0, 20) : [] });
   const r = await gh(cfg, `/contents/pedidos/${id}.json`, { method: 'PUT', body: JSON.stringify({ message: 'Pedido de vídeo ' + id, content: Buffer.from(pedido).toString('base64') }) });
   if (!r.ok) throw erro(502, r.status === 403 || r.status === 404 ? 'O token não pode gravar no repositório (permissão "Contents: Read and write").' : 'O GitHub não aceitou o pedido (' + r.status + ').');
   return { id };

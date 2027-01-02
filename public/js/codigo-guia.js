@@ -8,7 +8,7 @@ RESPONDA COM DOIS BLOCOS, nesta ordem e sem outro texto.
 1) Bloco \`\`\`json (sem nenhum código dentro):
 {"historia":{"estilo":"codigo","titulo":"...","conferir":"","linhas":["frase 1","frase 2"],"fim":1.4}}
 2) Bloco \`\`\`js com exatamente esta forma:
-function montar({ THREE, cena, camera, ajuda, linhas, tempos, total }) {
+function montar({ THREE, cena, camera, ajuda, linhas, tempos, total, largura, altura, tela2d, renderizador }) {
   // crie tudo aqui, uma vez
   return function quadro(t) {
     // posicione objetos e câmera só a partir de t (segundos)
@@ -23,6 +23,12 @@ REGRAS DO CÓDIGO
 - Não crie geometria, material ou textura dentro de quadro(t); só mude posição, rotação, escala e visible.
 - Cada frase muda algo na tela; a câmera nunca fica parada. Chão em y = 0, ação perto da origem, vídeo vertical: câmera a 5–10 de distância.
 - Já há luzes e céu em cena.
+
+LIBERDADE TOTAL
+- Você pode usar qualquer recurso do Three.js que não precise de arquivo: geometrias próprias, ShaderMaterial, partículas, luzes, neblina, várias cenas. As AJUDAS e o EXEMPLO são atalhos, não limites: invente cenários, criaturas, transições e câmeras.
+- tela2d é um contexto 2D (canvas) do tamanho do vídeo, desenhado por cima do 3D e limpo a cada quadro: títulos animados, gráficos, balões de fala, molduras, cortinas de transição. Deixe o terço de baixo livre para a legenda.
+- ajuda.acabamento({ contorno: 0 a 3, desfoque: 0 a 2, filtro: 'sepia(0.5) saturate(1.4)' }): muda o visual, no montar (vale sempre) ou no quadro (vale naquele quadro).
+- ajuda.interpolar(t, [0, 1, 3], [0, 10, 5]) e ajuda.mola(t, inicio) funcionam como o interpolate e o spring do Remotion.
 
 DIREÇÃO (é o que separa um vídeo bom de um parado)
 - Um plano por frase: mude o enquadramento a cada tempos[i]. Comece perto, no rosto ou no objeto principal.

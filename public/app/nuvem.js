@@ -29,8 +29,23 @@
 
   /* tela do vídeo: só o botão */
   const caixa = document.createElement('div'); caixa.id = 'nuvem';
-  caixa.innerHTML = '<div class="row"><button type="button" class="sec" id="nvir">Renderizar na nuvem</button></div>';
+  const GRUPOS = [
+    ['Movimento (Remotion)', [['zoom', 'Zoom a cada frase'], ['tremor', 'Tremor'], ['flash', 'Flash na troca'], ['barra', 'Barra de progresso'], ['entrada', 'Entrada e saída']]],
+    ['Imagem (ffmpeg)', [['cinema', 'Cor de cinema'], ['granulado', 'Granulado'], ['vinheta', 'Vinheta'], ['nitidez', 'Nitidez'], ['pb', 'Preto e branco']]],
+    ['Som (ffmpeg)', [['eco', 'Eco'], ['grave', 'Reforçar graves']]],
+  ];
+  const KE = 'animae.nuvem.efeitos';
+  let efeitos = []; try { efeitos = JSON.parse(localStorage.getItem(KE)) || []; } catch { /* sem armazenamento */ }
+  caixa.innerHTML = '<p class="muted">Efeitos do vídeo na nuvem (toque para ligar). A prévia do celular não mostra.</p>'
+    + GRUPOS.map(([nome, itens]) => `<p class="muted nvg">${nome}</p><div class="nvfx">` + itens.map(([id, t]) => `<button type="button" class="sec sm" data-fx="${id}" aria-pressed="${efeitos.includes(id)}">${t}</button>`).join('') + '</div>').join('')
+    + '<div class="row"><button type="button" class="go" id="nvir">Renderizar na nuvem</button></div>';
   gerar.closest('.row').after(caixa);
+  caixa.addEventListener('click', e => {
+    const b = e.target.closest('[data-fx]'); if (!b) return;
+    const liga = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', liga);
+    efeitos = [...caixa.querySelectorAll('[data-fx][aria-pressed=true]')].map(x => x.dataset.fx);
+    try { localStorage.setItem(KE, JSON.stringify(efeitos)); } catch { /* sem armazenamento */ }
+  });
 
   function wav(pcm, taxa) {
     const b = new DataView(new ArrayBuffer(44 + pcm.length * 2)), s = (o, t) => [...t].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
@@ -75,7 +90,7 @@
       for (const [buf, g] of [[voiceBuf, 1], [fundo, ganho]]) { const s = off.createBufferSource(), v = off.createGain(); s.buffer = buf; v.gain.value = g; s.connect(v); v.connect(off.destination); s.start(0); }
       const audio = await base64(wav((await off.startRendering()).getChannelData(0), 48000));
       let canal = {}; try { canal = JSON.parse(localStorage.getItem('canal.fala') || '{}'); } catch { /* sem armazenamento */ }
-      const { id } = await pedir('/api/app/nuvem/enviar', { story: $('story').value, audio, total, fps: +$('fps').value || 30, res: $('res').value, aspect: (story.style || {}).aspect || '9:16', canal });
+      const { id } = await pedir('/api/app/nuvem/enviar', { story: $('story').value, audio, total, fps: +$('fps').value || 30, res: $('res').value, aspect: (story.style || {}).aspect || '9:16', canal, efeitos });
       const p = { id, total, nome: storyName || story.historia.titulo || 'Vídeo', desde: Date.now() };
       localStorage.setItem(K, JSON.stringify(p)); esperar(p);
     } catch (e) { log('Nuvem: ' + e.message); }

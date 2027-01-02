@@ -15,6 +15,8 @@ self.document = { createElement: () => new OffscreenCanvas(1, 1) };
 
 const U = .00225;
 let ren = null, cena = null, camera = null, quadro = null, atores = [], alvoRT = null, fim = null, camFim = null, cenaFim = null, foco = 0;
+let saida = null, lona2d = null, base = {}, acab = {};
+const PADRAO = { contorno: 1, desfoque: 1, filtro: '' };
 const lim = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const suave = p => { p = lim(p); return p * p * (3 - 2 * p); };
 
@@ -94,7 +96,21 @@ function cenaVazia() {
   return c;
 }
 
+/* ---------- liberdade de animação e de acabamento ---------- */
+// como o interpolate do Remotion: interpolar(t, [0, 1, 3], [0, 10, 5])
+function interpolar(x, de, para) {
+  let i = 1; while (i < de.length - 1 && x > de[i]) i++;
+  return para[i - 1] + (para[i] - para[i - 1]) * lim((x - de[i - 1]) / ((de[i] - de[i - 1]) || 1));
+}
+// como o spring do Remotion: vai de 0 a 1 passando um pouco e voltando
+function mola(t, inicio = 0, { forca = 12, balanco = 6 } = {}) {
+  const p = t - inicio;
+  return p <= 0 ? 0 : 1 - Math.exp(-balanco * p) * Math.cos(forca * p);
+}
+const acabamento = o => { Object.assign(acab, o || {}); };
+
 const ajuda = {
+  interpolar, mola, acabamento,
   mundo: (nome, hora) => montarMundo(MUNDOS.includes(nome) ? nome : 'vila', hora).cena,
   objeto: (alvo, tipo, opcoes) => { const item = criarObjeto(OBJETOS.includes(tipo) ? tipo : 'caixa', opcoes || {}); alvo.add(item.g); return item.g; },
   personagem, peca, grupo, bloco, mat, caixa, cil, esf, cone, aro, sorte, tela,
@@ -111,25 +127,32 @@ function iniciar({ codigo, W, H, linhas, tempos, total }) {
   cena = cenaVazia(); camera = new THREE.PerspectiveCamera(40, W / H, .1, 400); camera.position.set(0, 2.2, 7); camera.lookAt(0, 1.2, 0);
   const rnd = sorte(codigo.length); Math.random = rnd; // o mesmo código gera sempre o mesmo vídeo
   const limpo = String(codigo).replace(/^\s*import\s[^\n]*$/gm, '').replace(/^\s*export\s+(default\s+)?/gm, '');
+  saida = new OffscreenCanvas(W, H); lona2d = new OffscreenCanvas(W, H).getContext('2d'); acab = { ...PADRAO };
   const montar = new Function(`"use strict";\n${limpo}\n;return typeof montar === 'function' ? montar : null;`)();
   if (!montar) throw new Error('o código precisa ter a função montar()');
-  quadro = montar({ THREE, cena, camera, ajuda, linhas, tempos, total, largura: W, altura: H, ELENCO: NOMES, OBJETOS, MUNDOS });
+  quadro = montar({ THREE, cena, camera, ajuda, linhas, tempos, total, largura: W, altura: H, tela2d: lona2d, renderizador: ren, ELENCO: NOMES, OBJETOS, MUNDOS });
   if (typeof quadro !== 'function') throw new Error('montar() precisa devolver a função quadro(t)');
+  base = { ...acab };
 }
 
 self.onmessage = ({ data }) => {
   try {
     if (data.tipo === 'iniciar') { iniciar(data); return enviar({ id: data.id }); }
-    foco = 0;
+    foco = 0; acab = { ...base };
+    lona2d.reset(); // a camada 2D começa limpa em cada quadro
     const outra = quadro(data.t), alvo = outra && outra.isScene ? outra : cena;
     camera.updateMatrixWorld();
     for (const a of atores) { a.getWorldPosition(meio); a.rotation.y = Math.atan2(camera.position.x - meio.x, camera.position.z - meio.z); }
     if (!foco) { const a = atores.find(x => x.visible && x.parent === alvo); if (a) a.getWorldPosition(meio).y += 1; else meio.set(0, 1, 0); foco = camera.position.distanceTo(meio); }
     camera.near = .25; camera.far = 320; camera.updateProjectionMatrix();
     const min = Math.min(ren.domElement.width, ren.domElement.height) / 1080;
-    fim.uniforms.foco.value = foco; fim.uniforms.forca.value = 90 * min * .4 * foco / 4; fim.uniforms.raio.value = 13 * min * .4;
+    fim.uniforms.foco.value = foco; fim.uniforms.forca.value = 90 * min * .4 * foco / 4 * lim(+acab.desfoque || 0, 0, 4); fim.uniforms.raio.value = 13 * min * .4 * lim(+acab.desfoque || 0, 0, 2.5);
+    fim.uniforms.traco.value = Math.max(1, 1.9 * min) * lim(+acab.contorno || 0, 0, 3);
     ren.setRenderTarget(alvoRT); ren.render(alvo, camera); ren.setRenderTarget(null); ren.render(cenaFim, camFim);
-    const bitmap = ren.domElement.transferToImageBitmap();
+    const c = saida.getContext('2d');
+    c.filter = String(acab.filtro || 'none'); c.drawImage(ren.domElement, 0, 0); c.filter = 'none';
+    c.drawImage(lona2d.canvas, 0, 0);
+    const bitmap = saida.transferToImageBitmap();
     enviar({ id: data.id, bitmap }, [bitmap]);
   } catch (e) { enviar({ id: data.id, erro: String((e && e.message) || e).slice(0, 200) }); }
 };

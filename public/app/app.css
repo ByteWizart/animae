@@ -100,3 +100,10 @@ body.page{background:var(--bg);padding:0 16px 32px;font-size:16px}
 .page #aireview,.page #aireviewout,.page .row:has(#aitr),.page #advanced details.more{display:none!important}
 .page #s3>.row.start{grid-template-columns:1fr}
 .page.ehistoria #editor,.page.ehistoria .fld:has(#lookpick){display:none!important}
+
+/* efeitos da nuvem: botões liga/desliga */
+.page #nuvem{margin-top:14px}
+.page #nuvem .nvg{margin:10px 0 6px}
+.page #nuvem .nvfx{display:flex;flex-wrap:wrap;gap:8px}
+.page #nuvem .nvfx button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+.page #nuvem .row{margin-top:14px}
