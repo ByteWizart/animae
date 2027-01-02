@@ -8,7 +8,7 @@ body.page{background:var(--bg);padding:0 16px 32px;font-size:16px}
 .page .topnav .brand{font-size:22px;gap:10px;letter-spacing:-.5px;pointer-events:none}
 .page .topnav .nl,.page .themebtn,.page .credbox,.page footer{display:none!important}
 /* painel: só o que faz sentido num celular de uma pessoa (na visão geral fica a chave da IA e o backup) */
-.page .adm .tabs [data-t=atividade],.page #t-painel>:not(.pagehead):not(#x-cfg),.page #hello{display:none!important}
+.page .adm .tabs [data-t=atividade],.page #t-painel>:not(.pagehead):not(#x-cfg):not(#x-nuvem),.page #hello{display:none!important}
 .page .adm .tabs :is([data-t=conta],[data-t=creditos],[data-t=cupons],[data-t=suporte],[data-t=historico],[data-t=seguranca]),
 .page #t-painel .card:has(#sys),.page #t-painel .card:has(#files){display:none!important}
 

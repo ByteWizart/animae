@@ -1,23 +1,36 @@
-/* Botão "Renderizar na nuvem": junta história, voz e música e manda para o GitHub (Remotion + ffmpeg). */
+/* Nuvem: a configuração fica na aba ADM; o botão "Renderizar na nuvem" junta história, voz e música e manda para o GitHub (Remotion + ffmpeg). */
 'use strict';
 (() => {
-  const gerar = document.getElementById('gen');
-  if (!gerar) return;
-  const K = 'animae.nuvem.pedido';
+  const gerar = document.getElementById('gen'), painel = document.getElementById('t-painel');
   const pedir = async (url, corpo) => {
     const r = await fetch(url, corpo ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) } : undefined);
     const j = await r.json(); if (!r.ok) throw new Error(j.error || 'falhou'); return j;
   };
-  const caixa = document.createElement('details'); caixa.className = 'more'; caixa.id = 'nuvem';
-  caixa.innerHTML = '<summary>Renderizar na nuvem (Remotion + ffmpeg)</summary><div class="in"><p class="muted" id="nvsit"></p>'
-    + '<label class="fld">Repositório privado<input id="nvrepo" placeholder="usuario/animae-render" autocapitalize="off"></label>'
-    + '<label class="fld">Token do GitHub<input id="nvtoken" type="password" autocomplete="off"></label>'
-    + '<div class="row"><button type="button" class="sec sm" id="nvsalvar">Salvar</button><button type="button" class="go" id="nvir">Renderizar na nuvem</button></div></div>';
-  gerar.closest('.row').after(caixa);
   const q = id => document.getElementById(id);
-  const situacao = s => { q('nvrepo').value = s.repo || ''; q('nvsit').textContent = s.pronto ? 'Conectado. O token fica guardado só neste aparelho.' : 'Informe o repositório privado e o token (só na primeira vez).'; };
-  pedir('/api/app/nuvem').then(situacao).catch(() => {});
-  q('nvsalvar').onclick = async () => { try { situacao(await pedir('/api/app/nuvem', { repo: q('nvrepo').value, token: q('nvtoken').value })); q('nvtoken').value = ''; log('Nuvem conectada.'); } catch (e) { log('Nuvem: ' + e.message); } };
+
+  /* aba ADM: repositório e token */
+  if (painel) {
+    const card = document.createElement('div'); card.id = 'x-nuvem'; card.className = 'card'; card.style.marginBottom = '16px';
+    card.innerHTML = '<h3 style="margin-top:0">Renderizar na nuvem</h3><p class="muted">Remotion + ffmpeg no GitHub Actions. O repositório precisa ser privado.</p>'
+      + '<label class="fld">Repositório privado<input type="text" id="nvrepo" placeholder="usuario/animae-render" autocapitalize="off" autocorrect="off" spellcheck="false"></label>'
+      + '<label class="fld">Token do GitHub<input id="nvtoken" type="password" autocomplete="off"></label>'
+      + '<div class="row" style="margin-top:12px"><button type="button" id="nvsalvar">Salvar</button></div><p class="muted" id="nvsit" role="status"></p>';
+    painel.insertBefore(card, painel.children[1] || null);
+    const situacao = s => { q('nvrepo').value = s.repo || ''; q('nvtoken').placeholder = s.pronto ? 'salvo (deixe vazio para manter)' : ''; q('nvsit').textContent = s.pronto ? 'Conectado. O token fica guardado só neste aparelho.' : 'Ainda não configurado.'; };
+    pedir('/api/app/nuvem').then(situacao).catch(() => {});
+    q('nvsalvar').onclick = async () => {
+      q('nvsalvar').disabled = true; q('nvsit').textContent = 'Conferindo no GitHub…';
+      try { situacao(await pedir('/api/app/nuvem', { repo: q('nvrepo').value, token: q('nvtoken').value })); q('nvtoken').value = ''; }
+      catch (e) { q('nvsit').textContent = 'Não salvou: ' + e.message; }
+      finally { q('nvsalvar').disabled = false; }
+    };
+  }
+  if (!gerar) return;
+
+  /* tela do vídeo: só o botão */
+  const caixa = document.createElement('div'); caixa.id = 'nuvem';
+  caixa.innerHTML = '<div class="row"><button type="button" class="sec" id="nvir">Renderizar na nuvem</button></div>';
+  gerar.closest('.row').after(caixa);
 
   function wav(pcm, taxa) {
     const b = new DataView(new ArrayBuffer(44 + pcm.length * 2)), s = (o, t) => [...t].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
@@ -53,6 +66,7 @@
     if (!voiceBuf) return log('Falta a voz: gere a voz no passo 2.');
     q('nvir').disabled = true;
     try {
+      if (!(await pedir('/api/app/nuvem')).pronto) return log('Primeiro configure a nuvem na aba ADM.');
       if (FITV !== voiceBuf) { const m = doFit(); if (m) log(m); if (!readStory()) return; }
       log('Preparando o som e enviando…');
       const total = story.total, bd = synthBed({ ...story, total }), fundo = ac.createBuffer(1, bd.length, SR); fundo.copyToChannel(bd, 0);

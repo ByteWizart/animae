@@ -454,6 +454,6 @@ Depois de editar algo em `scripts/fundos/`, é preciso gerar `public/vendor/fund
 No app, os vídeos 3D podem ser montados no GitHub em vez de no celular (passo 3, "Renderizar na nuvem").
 1. Crie um repositório **privado** e coloque `nuvem/render.yml` em `.github/workflows/render.yml`.
 2. Crie um token fine-grained só para esse repositório, com **Contents: Read and write**.
-3. No app, salve `usuario/repositorio` e o token.
+3. No app, abra a aba **ADM**, preencha `usuario/repositorio` e o token e toque em **Salvar**.
 
 Código: `nuvem/` (Remotion + ffmpeg), `server/nuvem.js` e `public/app/nuvem.js`.
